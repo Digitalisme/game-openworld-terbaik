@@ -598,7 +598,7 @@ export class Game {
           this.slowmo(0.06, 0.05);
           this.inp.rumble(0.45, 0.3, 80);
           P.emit(12, { p: at, spread: 5.5, size: 0.10, life: 0.28, color: [3, 2.1, 0.9], color2: [2, 0.5, 0.1], add: 1, shape: 1, drag: 5 });
-          P.emit(4, { p: at, spread: 0.6, size: 0.5, grow: 1.6, life: 0.16, color: [2, 1.6, 1], add: 1 });
+          P.emit(3, { p: at, spread: 0.6, size: 0.36, grow: 1.4, life: 0.15, color: [1.4, 1.05, 0.6], add: 1 });
           break;
         }
         case 10:
@@ -661,7 +661,7 @@ export class Game {
     this.eng.parts.emit(n, { p: p.clone().setY(p.y + 0.12), v: [0, 0.7, 0], spread: 1.1 + n * 0.09, size: 0.18, grow: 0.85, life: 0.75, color: c, shape: 2, drag: 2.6, alpha: 0.34 });
   }
   boom(p: THREE.Vector3, s: number): void {
-    this.eng.parts.emit(16 * s, { p, v: [0, 1.5, 0], spread: 4.4 * s, size: 0.34 * s, grow: 0.5, life: 0.42, color: [1.3, 0.48, 0.10], color2: [0.6, 0.06, 0.01], add: 1, drag: 3.2 });
+    this.eng.parts.emit(16 * s, { p, v: [0, 1.5, 0], spread: 4.4 * s, size: 0.32 * s, grow: 0.5, life: 0.40, color: [0.92, 0.32, 0.07], color2: [0.42, 0.04, 0.01], add: 1, drag: 3.2 });
     this.eng.parts.emit(9 * s, { p, v: [0, 1.8, 0], spread: 1.6 * s, size: 0.5 * s, grow: 1.1, life: 1.3, color: [0.12, 0.10, 0.10], shape: 2, drag: 1.5, alpha: 0.5 });
     if (p.distanceTo(this.pos) < 16) this.cam.kick(0.3 * s);
   }

@@ -22,7 +22,7 @@ export interface Emit {
 const MAX = 1100;
 const PV = /* glsl */ `
 attribute vec4 aA; attribute vec4 aB; attribute vec4 aC;
-varying vec2 vQ; varying vec4 vCol; varying vec2 vK; varying vec3 vP;
+varying vec2 vQ; varying vec4 vCol; varying vec2 vK; varying vec3 vP; varying float vG;
 void main(){
   vec3 c = aA.xyz; float s = aA.w;
   vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
@@ -30,10 +30,12 @@ void main(){
   vQ = q; vCol = aC; vK = aB.yz;
   if (aB.y > 0.5 && aB.y < 1.5) o *= vec2(0.22, 1.5);
   vP = c + (r * o.x + u * o.y) * s;
+  // Jarak dari tanah dalam satuan ukuran partikel: bagian yang menyentuh tanah memudar, tidak terpotong lurus.
+  vG = (vP.y - terrainH(c.xz)) / max(s * 0.7, 0.06);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
 }`;
 const PF = /* glsl */ `
-varying vec2 vQ; varying vec4 vCol; varying vec2 vK; varying vec3 vP;
+varying vec2 vQ; varying vec4 vCol; varying vec2 vK; varying vec3 vP; varying float vG;
 void main(){
   float r = length(vQ); float m;
   int k = int(vK.x + 0.5);
@@ -41,7 +43,7 @@ void main(){
   else if (k == 3) m = step(abs(vQ.x) * 1.8 + vQ.y * vQ.y, 0.72);
   else if (k == 4) m = smoothstep(0.16, 0.0, abs(r - 0.82));
   else m = pow(sat(1.0 - r), 1.6);
-  float a = m * vCol.a; if (a < 0.004) discard;
+  float a = m * vCol.a * smoothstep(0.0, 1.0, vG) * smoothstep(0.35, 2.0, distance(vP, cameraPosition)); if (a < 0.004) discard;
   vec3 c = vCol.rgb;
   if (vK.y < 0.5) c *= uAmbSky * 1.5 + uSunCol * 0.32;
   vec4 f = fogAmount(vP, cameraPosition);
@@ -281,8 +283,8 @@ export class Flashes {
               if (uKind < 0.5) { float h = smoothstep(0.0, 0.25, uT * 1.5 - vUv.x * 0.85 + 0.1); a = h * pow(vUv.y, 1.7) * (1.0 - uT) * smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.7, vUv.x); a *= 0.7 + 0.6 * texture2D(tNoise, vec2(vUv.x * 0.7, vUv.y * 0.3)).r; }
               else { vec2 q = vUv * 2.0 - 1.0; float r = length(q);
                 if (uKind < 1.5) a = smoothstep(0.24, 0.0, abs(r - 0.84)) * (1.0 - uT) * step(r, 1.0);
-                else { a = smoothstep(0.05, 0.0, abs(r - 0.95)) + step(r, 0.95) * 0.16 + smoothstep(0.08, 0.0, abs(r - uT * 0.95)) * 0.8; a *= 0.8 + 0.2 * sin(uTime * 22.0); } }
-              gl_FragColor = vec4(uCol * a * (uKind < 0.5 ? 2.2 : 1.35), 1.0); }`,
+                else { a = smoothstep(0.05, 0.0, abs(r - 0.95)) + step(r, 0.95) * 0.08 + smoothstep(0.08, 0.0, abs(r - uT * 0.95)) * 0.8; a *= 0.8 + 0.2 * sin(uTime * 22.0); } }
+              gl_FragColor = vec4(uCol * a * (uKind < 0.5 ? 1.7 : 0.95), 1.0); }`,
         }),
       );
       m.frustumCulled = false;
