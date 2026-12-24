@@ -206,7 +206,7 @@ export class Engine {
     }
     const low = q.vegDist < 0.5;
     this.parts = new Particles(low ? 0.5 : 1);
-    this.rain = new Rain(low ? 700 : 2200);
+    this.rain = new Rain(low ? 1100 : 3600);
     this.plume = new Plume(this.layout.volcano[0], 372, this.layout.volcano[1]);
     const fm = (f: [number, number], c: number) => makeMaterial({ inst: true, flap: f, side: THREE.DoubleSide, tint: new THREE.Color(c), rim: 0.4 }).main;
     this.birds = new Flock(this.items.get('burung')!, fm([8.5, 0.32], 0xffffff), 26);
@@ -308,7 +308,12 @@ export class Engine {
     this.r.clear();
     this.r.render(this.scene, c);
     this.post.render(this.r, c);
+    const f = this.after;
+    this.after = null;
+    f?.();
   }
+  /** Dijalankan sekali sesudah bingkai selesai, saat isi kanvas masih utuh. */
+  after: (() => void) | null = null;
 
   /** Pilih enam lampu terdekat untuk shader. */
   private lampPass(focus: THREE.Vector3): void {

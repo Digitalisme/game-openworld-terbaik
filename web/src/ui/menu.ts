@@ -12,6 +12,7 @@ export class Menu {
     g.onShop = () => this.shop();
     g.onAltar = () => this.altar();
     g.onRest = (at) => this.rest(at);
+    g.onPhoto = (b) => this.picture(b);
     g.onTitle = () => this.title();
     g.touch.onMenu = () => this.pause('misi');
     g.touch.onMap = () => g.mode === 'main' && !g.ui.open && this.pause('peta');
@@ -172,9 +173,30 @@ export class Menu {
     return e;
   }
 
+  /** Hasil jepretan: pratinjau yang bisa diunduh atau dibagikan. */
+  private picture(b: Blob): void {
+    const g = this.g;
+    const url = URL.createObjectURL(b);
+    const file = new File([b], 'layang-nusa.jpg', { type: 'image/jpeg' });
+    const e = el('div', 'layar-penuh hadiah jepretan', `<div role="dialog" aria-label="Hasil foto"><img src="${url}" alt="Foto yang baru kamu ambil"><p>Tekan lama atau klik kanan pada gambar untuk menyimpannya.</p><div class="baris"><a class="tbl utama" href="${url}" download="layang-nusa.jpg">Unduh</a><button type="button" class="tbl terang" autofocus>Kembali memotret</button></div></div>`);
+    const close = () => {
+      g.ui.pop(e);
+      URL.revokeObjectURL(url);
+    };
+    $('button', e).onclick = close;
+    if (navigator.canShare?.({ files: [file] })) {
+      const s = el('button', 'tbl utama', 'Bagikan');
+      s.type = 'button';
+      s.onclick = () => void navigator.share({ files: [file], title: 'Layang Nusa' }).catch(() => {});
+      $('.baris', e).prepend(s);
+    }
+    g.ui.push(e, close);
+  }
+
   pause(tab: string): void {
     const g = this.g;
     if (g.ui.open) return;
+    g.endPhoto();
     g.persist();
     g.touch.show(false);
     g.hud.dim(true);
@@ -197,7 +219,10 @@ export class Menu {
         else this.settings(box);
       },
       close,
-      [['Simpan dan keluar', () => {
+      [['Mode foto', () => {
+        close();
+        g.startPhoto();
+      }], ['Simpan dan keluar', () => {
         g.persist();
         this.title();
       }]],

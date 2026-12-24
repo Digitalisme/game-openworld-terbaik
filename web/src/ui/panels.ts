@@ -7,6 +7,8 @@ import { icon } from './icons';
 export class Panels {
   readonly root = $('#panels');
   private stack: { e: HTMLElement; back: (() => void) | null; prev: Element | null }[] = [];
+  /** Kursor sedang terkunci sebelum panel pertama dibuka. */
+  private relock = false;
 
   constructor(
     private inp: Input,
@@ -29,7 +31,8 @@ export class Panels {
     this.root.append(e);
     this.inp.menu = true;
     this.inp.clear();
-    if (document.pointerLockElement) document.exitPointerLock();
+    this.relock ||= !!document.pointerLockElement;
+    this.inp.free();
     const f = e.querySelector<HTMLElement>('[autofocus]') ?? this.items(e)[0];
     f?.focus({ preventScroll: true });
     return e;
@@ -42,6 +45,10 @@ export class Panels {
     this.inp.menu = this.stack.length > 0;
     this.inp.clear();
     if (this.stack.length) (s.prev as HTMLElement | null)?.focus?.({ preventScroll: true });
+    else {
+      if (this.relock && this.inp.device === 'kb') this.inp.grab();
+      this.relock = false;
+    }
   }
   clear(): void {
     while (this.stack.length) this.pop();

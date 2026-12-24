@@ -146,18 +146,19 @@ export class Rain {
     g.setAttribute('aS', new THREE.InstancedBufferAttribute(s, 4));
     g.instanceCount = n;
     const m = new THREE.ShaderMaterial({
-      uniforms: shared({ uAmt: this.amt }), defines: { ...DEFS }, transparent: true, depthWrite: false,
+      uniforms: shared({ uAmt: this.amt }), defines: { ...DEFS }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: COMMON + /* glsl */ `
         attribute vec4 aS; uniform float uAmt; varying float vA;
         void main(){
-          vec3 L = vec3(26.0, 18.0, 26.0);
+          vec3 L = vec3(24.0, 16.0, 24.0);
           vec3 q = aS.xyz * L; q.y -= uTime * (17.0 + 7.0 * aS.w); q.xz += uWind.xy * uTime * 2.6;
           vec3 c = cameraPosition; q = c + mod(q - c, L) - L * 0.5;
           vec3 d = normalize(vec3(uWind.x * 0.13, -1.0, uWind.y * 0.13));
           vec3 r = normalize(cross(d, c - q));
           float vis = step(aS.w, uAmt);
-          vec3 P = q + r * position.x * (0.006 + 0.0016 * distance(c, q)) - d * position.y * (0.55 + 0.5 * aS.w) * vis;
-          vA = vis * smoothstep(13.0, 5.0, distance(c, q)) * 0.36;
+          float D = distance(c, q);
+          vec3 P = q + r * position.x * (0.0022 + 0.0013 * D) - d * position.y * (0.50 + 0.55 * aS.w) * vis;
+          vA = vis * smoothstep(13.0, 6.0, D) * smoothstep(0.8, 3.4, D) * (0.20 + 0.16 * aS.w) * (0.35 + 0.65 * position.y);
           gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
         }`,
       fragmentShader: COMMON + `varying float vA; void main(){ if (vA < 0.01) discard; gl_FragColor = vec4(uAmbSky * 2.6 + uSunCol * 0.2, vA); }`,

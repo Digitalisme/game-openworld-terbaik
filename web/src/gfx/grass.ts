@@ -70,8 +70,8 @@ void main(){
   vN = normalize(mix(Ng, vec3(side.y * position.x * 0.7 + bend.x * 0.35, 1.0, -side.x * position.x * 0.7 + bend.y * 0.35), 0.45));
   vec3 c = grassColor(reg, n1, n2, y);
   c = mix(c, paddyColor(max(kind, 0.4), n2.r), paddy);
-  vec3 tip = c * vec3(1.42, 1.44, 1.15) + vec3(0.012, 0.018, 0.0);
-  c = mix(c * 0.62, tip, t * 0.94 + 0.06) * (0.80 + 0.40 * aSeed.w);
+  vec3 tip = c * vec3(1.24, 1.32, 1.10) + vec3(0.006, 0.012, 0.0);
+  c = mix(c * 0.56, tip, t * 0.94 + 0.06) * (0.76 + 0.40 * aSeed.w);
   // Bunga rumput liar.
   float fl = step(0.985, fract(r * 57.3 + aSeed.w * 13.1)) * (1.0 - paddy) * step(0.72, t) * (1.0 - reg.g) * step(d, 26.0);
   vec3 fc = fract(r * 91.7) < 0.45 ? vec3(0.95, 0.85, 0.42) : (fract(r * 91.7) < 0.75 ? vec3(0.92, 0.90, 0.88) : vec3(0.85, 0.24, 0.30));

@@ -177,7 +177,11 @@ def clouds(n=512):
     wx, wy = fbm(n, 6, 3, 131) * 22, fbm(n, 6, 3, 137) * 22
     puff = warp(puff, wx, wy)
     base = norm01(big * 0.80 + puff * 0.34 * (0.35 + big))
-    det = norm01(warp(fbm(n, 10, 5, 97) * 0.55 + (1 - worley(n, 29, 98)[0]) * 0.45, wy * 0.6, wx * 0.6))
+    # Serpihan tepi: noise menggelembung (nilai mutlak) yang dipuntir, tanpa kisi sel yang teratur.
+    bil = 0
+    for o, fr in enumerate((7, 15, 31, 63)):
+        bil = bil + np.sqrt(np.abs(perlin(n, fr, 141 + o))) * 0.58**o
+    det = norm01(warp(norm01(bil) * 0.66 + norm01(fbm(n, 9, 5, 97)) * 0.34, wy * 0.55, wx * 0.55))
     # Sirus: noise yang ditarik memanjang.
     s = fbm(n, 4, 5, 99)
     y, x = np.mgrid[0:n, 0:n]
@@ -186,7 +190,9 @@ def clouds(n=512):
         p = perlin(n, fr, 103 + o)
         ci = ci + p[(y * 3) % n, (x + (s * 40).astype(int)) % n] * 0.5 ** (o + 1)
     img = np.stack([base, det, norm01(ci)], -1)
-    Image.fromarray((img * 255).astype(np.uint8)).save(f"{OUT}/clouds.webp", quality=94, method=6)
+    # Tanpa kompresi rugi: subsampling warna WebP meninggalkan pola kotak saat awan diperbesar.
+    im = Image.fromarray((img * 255 + 0.5).astype(np.uint8))
+    im.save(f"{OUT}/clouds.webp", lossless=True, quality=100, method=6)
 
 
 def water(n=512):

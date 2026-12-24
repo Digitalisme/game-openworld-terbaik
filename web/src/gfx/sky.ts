@@ -13,12 +13,33 @@ const FRAG = /* glsl */ `
 varying vec3 vD;
 uniform vec3 uMoonDir;
 
+#ifdef HALUS
+/** Cuplikan B-spline kubik lewat empat cuplikan bilinear: awan yang diperbesar tetap mulus. */
+float cloudR(vec2 uv){
+  vec2 n = vec2(512.0), dx = dFdx(uv), dy = dFdy(uv);
+  if (max(dot(dx, dx), dot(dy, dy)) * n.x * n.x > 0.6) return textureGrad(tClouds, uv, dx, dy).r;
+  vec2 p = uv * n - 0.5, i = floor(p), f = p - i;
+  vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w3 = f * f * f / 6.0;
+  vec2 w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f);
+  vec2 g0 = w0 + w1, g1 = 1.0 - g0;
+  vec2 h0 = (i - 0.5 + w1 / g0) / n, h1 = (i + 1.5 + w3 / g1) / n;
+  return (textureLod(tClouds, h0, 0.0).r * g0.x + textureLod(tClouds, vec2(h1.x, h0.y), 0.0).r * g1.x) * g0.y
+       + (textureLod(tClouds, vec2(h0.x, h1.y), 0.0).r * g0.x + textureLod(tClouds, h1, 0.0).r * g1.x) * g1.y;
+}
+#else
+#define cloudR(p) texture2D(tClouds, p).r
+#endif
 /** Ketebalan awan; det = serpihan halus di tepinya. */
 float cloudD(vec2 uv, float cover, out float det){
-  float a = texture2D(tClouds, uv).r;
-  det = texture2D(tClouds, uv * 4.3 + vec2(0.13, 0.41) + uCloud.yz * 0.5).g;
-  float b = a + (det - 0.5) * 0.17 * (1.0 - a);
-  return smoothstep(1.0 - cover, 1.30 - cover * 0.86, b);
+  float a = cloudR(uv);
+  // Serpihan diputar agar tidak pernah sejajar dengan bentuk besarnya.
+  vec2 q = mat2(0.80, 0.60, -0.60, 0.80) * uv;
+  det = texture2D(tClouds, q * 3.7 + vec2(0.13, 0.41) + uCloud.yz * 0.5).g;
+#ifdef HALUS
+  det = det * 0.68 + texture2D(tClouds, q.yx * 10.3 - uCloud.zy * 0.8).g * 0.32;
+#endif
+  float b = a + (det - 0.52) * 0.36 * (1.0 - a * 0.75);
+  return smoothstep(1.0 - cover, 1.26 - cover * 0.86, b);
 }
 float cloudS(vec2 uv, float cover){
   return smoothstep(1.0 - cover, 1.34 - cover * 0.86, texture2D(tClouds, uv).r);
@@ -106,7 +127,7 @@ export class Sky {
       vertexShader: COMMON + VERT,
       fragmentShader: COMMON + FRAG,
       uniforms: shared({ uMoonDir: { value: this.moon } }),
-      defines: { ...DEFS },
+      defines: { ...DEFS, ...(DEFS.CASCADES === 2 ? { HALUS: 1 } : {}) },
       side: THREE.BackSide,
       depthWrite: false,
       depthFunc: THREE.LessEqualDepth,

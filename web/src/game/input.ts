@@ -31,15 +31,18 @@ export class Input {
   touch = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, jump: false, attack: false, dive: false };
   private keys = new Set<string>();
   private hits = new Set<Action>();
-  private mouse = { x: 0, y: 0 };
+  mouse = { x: 0, y: 0 };
   private btn = 0;
   private padPrev: boolean[] = [];
   private repeat = new Map<Action, number>();
   private sprintLatch = false;
+  private quiet = false;
+  private lost = -1e9;
 
   constructor(private canvas: HTMLElement) {
     addEventListener('keydown', (e) => {
       if ((e.target as HTMLElement).tagName === 'INPUT' && e.code !== 'Escape') return;
+      if (e.code === 'Escape' && performance.now() - this.lost < 300) return;
       this.use('kb');
       if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code) && !(this.menu && e.code === 'Tab')) e.preventDefault();
       if (e.repeat && !this.menu) return;
@@ -49,6 +52,15 @@ export class Input {
         const a = MENU[e.code];
         if (a && !(a === 'ok' && (document.activeElement as HTMLElement)?.tagName === 'BUTTON')) this.hits.add(a);
       } else if (KEYS[e.code]) this.hits.add(KEYS[e.code]);
+    });
+    // Esc melepas kursor tanpa mengirim tombolnya ke halaman, jadi hilangnya kunci dianggap jeda.
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement) return;
+      if (!this.quiet && !this.menu) {
+        this.hits.add('pause');
+        this.lost = performance.now();
+      }
+      this.quiet = false;
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => {
@@ -88,6 +100,12 @@ export class Input {
     } catch {
       /* Ditolak di dalam bingkai: geser sambil menahan tombol tetap bisa. */
     }
+  }
+  /** Lepas kursor atas kemauan permainan sendiri, bukan karena pemain menekan Esc. */
+  free(): void {
+    if (!document.pointerLockElement) return;
+    this.quiet = true;
+    document.exitPointerLock();
   }
   use(d: Device): void {
     if (this.device !== d) {

@@ -6,6 +6,7 @@ import { U } from '../gfx/common';
 import type { Engine } from '../gfx/engine';
 import type { Beam } from '../gfx/fx';
 import { makeMaterial } from '../gfx/material';
+import { Foto } from '../ui/foto';
 import { Hud, keycap, type Marker } from '../ui/hud';
 import { Panels } from '../ui/panels';
 import type { Touch } from '../ui/touch';
@@ -85,8 +86,16 @@ export class Game {
   private nightSpawn = 20;
   private wild: number[] = [];
   waypoint: { x: number; z: number } | null = null;
-  treasure = false;
-  private photo: { d: number; y: number; p: number; hour: number } | null = null;
+  /** Peta harta dari Bu Sari atau Dimas; ikut tersimpan. */
+  get treasure(): boolean {
+    return !!this.save?.treasure;
+  }
+  set treasure(v: boolean) {
+    this.save.treasure = v;
+  }
+  photo: { d: number; y: number; p: number; hour: number } | null = null;
+  private foto: Foto;
+  onPhoto: (b: Blob) => void = () => {};
   private tut: Record<string, boolean> = {};
   onPause: (tab: string) => void = () => {};
   onShop: () => void = () => {};
@@ -116,6 +125,10 @@ export class Game {
     eng.scene.add(this.crew.group);
     this.itemMat = makeMaterial({ texK: 2, rim: 0.7, side: THREE.DoubleSide });
     this.trials = new Trials(this);
+    this.foto = new Foto(inp);
+    this.foto.onShot = () => this.shoot();
+    this.foto.onClose = () => this.endPhoto();
+    this.foto.onTime = (h) => this.photo && (this.photo.hour = h % 24);
     this.statics();
     this.populate();
     this.setHero('raka');
@@ -361,9 +374,7 @@ export class Game {
       if (inp.hit('pause')) return this.onPause('misi');
       if (inp.hit('map')) return this.onPause('peta');
       if (inp.hit('photo') && this.pl[7] !== 8) {
-        this.photo = { d: 5, y: this.cam.yaw, p: 0.15, hour: this.hour };
-        this.hud.dim(true);
-        this.touch.show(false);
+        this.startPhoto();
         return;
       }
     }
@@ -758,6 +769,10 @@ export class Game {
       }
     }
     this.save.kepeng = Math.floor(this.save.kepeng * 0.9);
+    // Pengepung liar bubar, supaya pemain tidak bangun di tengah serangan.
+    for (const id of this.wild) this.core.x.despawn(id);
+    this.wild = [];
+    this.nightSpawn = 60;
     this.core.x.revive();
     this.core.x.teleport(best[0], this.core.x.floor_y(best[0], this.core.height(best[0], best[2]) + 1.5, best[2]) + 0.1, best[2], 0);
     this.eclipseWant = 0;
@@ -1221,7 +1236,7 @@ export class Game {
           if (cur.done) this.snd.play(37, 0.4, 1.2);
         }
       }
-      this.hud.hint(this.lessonT > 0.5 && !this.spot ? cur.text : null);
+      this.hud.hint(this.lessonT > 0.5 ? cur.text : null);
     } else this.hud.hint(null);
   }
   private lessonT = 0;
@@ -1668,6 +1683,31 @@ export class Game {
     for (const l of this.lantern.values()) l.beam.k.value = 0;
     this.ambient(dt);
   }
+  /** Mode foto: dunia berhenti, kamera mengorbit, waktu bisa digeser. */
+  startPhoto(): void {
+    this.photo = { d: 5, y: this.cam.yaw, p: 0.15, hour: this.hour };
+    this.hud.dim(true);
+    this.touch.show(false);
+    this.inp.free();
+    this.foto.show(true);
+  }
+  endPhoto(): void {
+    if (!this.photo) return;
+    this.photo = null;
+    this.foto.show(false);
+    this.hud.dim(false);
+    this.refreshTouch();
+    if (this.inp.device === 'kb' && !this.ui.open) this.inp.grab();
+  }
+  /** Gambar diambil tepat setelah bingkai berikutnya selesai dilukis. */
+  private shoot(): void {
+    if (this.eng.after) return;
+    this.snd.play(37, 0.9, 1.6);
+    this.eng.after = () => {
+      this.foto.flash();
+      this.eng.canvas.toBlob((b) => b && this.onPhoto(b), 'image/jpeg', 0.93);
+    };
+  }
   private photoMode(dt: number): void {
     const f = this.photo!;
     const i = this.inp;
@@ -1684,15 +1724,13 @@ export class Game {
     c.position.copy(q);
     c.lookAt(o);
     c.updateMatrixWorld();
-    const real = this.hour;
-    this.hour = f.hour;
+    this.hurt = 0;
+    this.eng.post.final.uniforms.uHurt.value = 0;
     this.hud.overlay([]);
-    if (i.hit('photo') || i.hit('pause') || i.hit('interact') || i.hit('dodge')) {
-      this.photo = null;
-      this.hour = real;
-      this.hud.dim(false);
-      this.refreshTouch();
-    }
+    this.foto.sync(f.hour);
+    if (this.ui.open) return;
+    if (i.hit('jump') || i.hit('attack') || i.hit('ok')) this.shoot();
+    else if (i.hit('photo') || i.hit('pause') || i.hit('back') || i.hit('dodge')) this.endPhoto();
   }
 
   /** Dua tokoh berdampingan di layar pemilihan. */
@@ -1729,7 +1767,7 @@ export class Game {
     if (this.ui.open) this.ui.update();
     this.update(dt);
     this.inp.clear();
-    this.eng.render(dt, this.pos, this.hour, this.eclipseWant > 0 ? 0 : this.storm, this.eclipse);
+    this.eng.render(dt, this.pos, this.photo?.hour ?? this.hour, this.eclipseWant > 0 ? 0 : this.storm, this.eclipse);
   }
 }
 const FIRE = new THREE.Color(2.4, 0.85, 0.18);
