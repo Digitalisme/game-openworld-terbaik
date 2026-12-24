@@ -398,74 +398,200 @@ def penyu():
     return sk, b, {"idle": (3.0, lambda t: ({"head": (4 * S(t * TAU), 9 * S(t * TAU + 1), 0)}, (0, 0, 0))), "walk": (1.8, walk)}
 
 
+def leaf(m, o, T, N, L, w, cols, lift=0.04, a=0.0, curl=0.0):
+    """Sehelai bulu atau daun logam: empat baris, tulang tengah sedikit terangkat."""
+    T, N = norm(A(*T)), norm(A(*N))
+    B = norm(np.cross(N, T))
+    o = A(*o)
+    g, c = [], []
+    for t, k, col in ((0.0, 0.62, cols[0]), (0.42, 1.0, cols[1]), (0.80, 0.74, cols[1] * 0.4 + cols[2] * 0.6), (1.0, 0.03, cols[2])):
+        p = o + T * L * t + N * lift * math.sqrt(t) - A(0, curl * t * t, 0)
+        g.append([p - B * w * 0.5 * k, p + N * w * 0.11 * k, p + B * w * 0.5 * k])
+        c.append([col * 0.86, col * 1.08, col * 0.86])
+    m.sheet(g, np.array(c), a)
+
+
+def surface(f, o, d, far=1.6):
+    """Titik dan normal permukaan SDF bila dilihat dari luar ke arah sumbu badan."""
+    d = norm(A(*d))
+    p = A(*o) + d * far
+    for _ in range(48):
+        s = float(f(p[None])[0])
+        if s < 0.002:
+            break
+        p = p - d * s * 0.9
+    e = np.eye(3) * 0.01
+    n = norm(A(*[f((p + q)[None])[0] - f((p - q)[None])[0] for q in e]))
+    return p, n
+
+
+def coat(m, f, rows, per, axis, flow, L, w, cols, seed, lift=0.045, skip=None):
+    """Lapisan bulu seperti sirap menutupi badan; axis(t) memberi titik sumbu dan dua arah melingkar."""
+    r = np.random.default_rng(seed)
+    for i in range(rows):
+        t = i / max(1, rows - 1)
+        o, u, v = axis(t)
+        for k in range(per):
+            a = (k + 0.5 * (i % 2)) / per * TAU + r.uniform(-0.05, 0.05)
+            if skip and skip(t, a):
+                continue
+            p, n = surface(f, o, A(*u) * math.cos(a) + A(*v) * math.sin(a))
+            fl = A(*flow(t))
+            T = norm(fl - n * (fl @ n))
+            j = r.uniform(0.86, 1.12)
+            l, ww = (L(t), w(t)) if callable(L) else (L, w)
+            c = cols(t)
+            leaf(m, p - n * 0.012, T, n, l * r.uniform(0.92, 1.10), ww, [c[0] * j, c[1] * j, c[2] * j], lift)
+
+
 def garuda():
-    """Garuda: burung raksasa emas dan merah yang bisa ditunggangi."""
+    """Garuda: rajawali raksasa bermahkota emas yang bisa ditunggangi."""
     J = {"hips": (None, A(0, 1.55, -0.45), A(0, 1.65, 0.35)), "neck": ("hips", A(0, 1.85, 0.62), A(0, 2.35, 1.05)), "head": ("neck", A(0, 2.35, 1.05), A(0, 2.35, 1.55)), "tail1": ("hips", A(0, 1.55, -0.95), A(0, 1.45, -2.4))}
     for sd, x in (("L", 1), ("R", -1)):
         J[f"w1.{sd}"] = ("hips", A(0.36 * x, 1.86, 0.30), A(1.70 * x, 2.05, 0.20))
         J[f"w2.{sd}"] = (f"w1.{sd}", A(1.70 * x, 2.05, 0.20), A(3.20 * x, 2.00, 0.25))
         J[f"w3.{sd}"] = (f"w2.{sd}", A(3.20 * x, 2.00, 0.25), A(4.90 * x, 1.85, -0.30))
-        J[f"up.{sd}"] = ("hips", A(0.26 * x, 1.25, -0.10), A(0.30 * x, 0.70, 0.05))
-        J[f"lo.{sd}"] = (f"up.{sd}", A(0.30 * x, 0.70, 0.05), A(0.30 * x, 0.06, 0.0))
+        J[f"up.{sd}"] = ("hips", A(0.28 * x, 1.28, -0.10), A(0.32 * x, 0.70, 0.05))
+        J[f"lo.{sd}"] = (f"up.{sd}", A(0.32 * x, 0.70, 0.05), A(0.32 * x, 0.06, 0.0))
     sk = Skeleton(J)
     b = Body(sk)
-    gold, deep = rgb("#d99a34"), rgb("#a8432a")
-    f = join(ell(A(0, 1.55, 0.0), A(0.52, 0.55, 0.92)), ell(A(0, 1.66, 0.45), A(0.44, 0.50, 0.50)), chain([A(0, 1.80, 0.60), A(0, 2.15, 0.90), A(0, 2.38, 1.08)], A(0.36, 0.25, 0.21)), ell(A(0, 1.55, -0.75), A(0.32, 0.28, 0.45)), k=0.2)
-    plume = lambda v, c: (c * (0.72 + 0.34 * np.abs(np.sin(v[:, 1] * 19 + np.sin(v[:, 2] * 13))))[:, None]) * np.where((v[:, 1] > 2.05)[:, None], A(1.25, 1.2, 1.1), 1.0)
-    part(b, f, 0.050, 2200, gold, ["hips", "neck", "head"], mods=(plume,), power=4)
-    part(b, join(ell(A(0, 2.42, 1.16), A(0.215, 0.215, 0.245)), k=0), 0.030, 500, CREAM, ["head"], mods=(plume,))
+    gold, amber, deep, wine = rgb("#a85c1a"), rgb("#cf8a2c"), rgb("#8a2318"), rgb("#3c131a")
+    horn, claw = rgb("#c98a22"), rgb("#2a1c18")
+    metal = rgb("#c9932e")
+    f = join(ell(A(0, 1.55, -0.02), A(0.50, 0.50, 0.92)), ell(A(0, 1.60, 0.48), A(0.45, 0.54, 0.48)), chain([A(0, 1.82, 0.58), A(0, 2.12, 0.86), A(0, 2.36, 1.02)], A(0.40, 0.29, 0.22)), ell(A(0, 1.55, -0.78), A(0.33, 0.27, 0.48)), k=0.2)
+    part(b, f, 0.050, 1700, gold * 0.62, ["hips", "neck", "head"], power=4)
+
+    # Kepala rajawali: ubun-ubun rata, alis menonjol, muka krem.
+    h = join(ell(A(0, 2.43, 1.12), A(0.205, 0.195, 0.29)), ell(A(0, 2.46, 1.24), A(0.165, 0.135, 0.18)), k=0.06)
+    face = lambda v, c: np.where((v[:, 2] > 1.20)[:, None] & (v[:, 1] < 2.53)[:, None], CREAM * 0.94, amber)
+    part(b, h, 0.026, 640, amber, ["head"], mods=(face,))
     m = Mesh()
-    m.tube([A(0, 2.42, 1.33), A(0, 2.42, 1.55), A(0, 2.33, 1.70), A(0, 2.20, 1.72)], A(0.105, 0.085, 0.050, 0.004), 8, rgb("#e2a52c"))
-    m.tube([A(0, 2.33, 1.33), A(0, 2.29, 1.52)], A(0.070, 0.015), 7, rgb("#b87a20"))
+    tip = rgb("#5a3216")
+    path = [A(0, 2.445, 1.36), A(0, 2.475, 1.50), A(0, 2.43, 1.67), A(0, 2.31, 1.775), A(0, 2.17, 1.765)]
+    m.tube(path[:4], A(0.114, 0.101, 0.074, 0.040), 10, horn, cap=False)
+    m.tube(path[3:], A(0.040, 0.003), 10, tip)
+    m.tube([A(0, 2.355, 1.36), A(0, 2.325, 1.52), A(0, 2.295, 1.62)], A(0.088, 0.055, 0.006), 8, horn * 0.72)
     for s in (-1, 1):
-        m.merge(disc(A(s * 0.165, 2.48, 1.30), 0.050, 0.046, (s, 0.05, 0.62), rgb("#ff8a1e"), 0.020, 12))
-        m.merge(disc(A(s * 0.180, 2.482, 1.315), 0.022, 0.026, (s, 0.05, 0.62), rgb("#150806"), 0.012, 10, 2))
-        m.tube([A(s * 0.09, 2.60, 1.36), A(s * 0.20, 2.56, 1.24)], A(0.035, 0.018), 5, deep)
-    for k in range(6):
-        t = k / 5
-        a = A(0, 2.56 + 0.10 * (1 - abs(t - 0.4)), 1.20 - 0.34 * t)
-        d = A(0, 0.55 - 0.15 * t, -0.42 - 0.30 * t)
-        m.sheet([[a - A(0.05, 0, 0), a + A(0.05, 0, 0)], [a + d * 0.6 - A(0.075, 0, 0), a + d * 0.6 + A(0.075, 0, 0)], [a + d - A(0.008, 0, 0), a + d + A(0.008, 0, 0)]], np.array([deep] * 2 + [RED * 1.1] * 2 + [GOLD * 1.3] * 2), two=True)
+        n = (s, 0.02, 0.50)
+        m.merge(disc(A(s * 0.158, 2.468, 1.312), 0.066, 0.058, n, NIGHT * 0.5, 0.012, 14, tilt=-0.25 * s))
+        m.merge(disc(A(s * 0.166, 2.468, 1.316), 0.047, 0.043, n, rgb("#ffae1f"), 0.016, 14))
+        m.merge(disc(A(s * 0.176, 2.470, 1.322), 0.023, 0.026, n, rgb("#120605"), 0.014, 10, 2))
+        m.merge(disc(A(s * 0.183, 2.482, 1.332), 0.007, 0.008, n, rgb("#ffffff"), 0.014, 8, 1))
+        m.tube([A(s * 0.055, 2.535, 1.440), A(s * 0.150, 2.548, 1.360), A(s * 0.222, 2.520, 1.200), A(s * 0.235, 2.470, 1.080)], A(0.026, 0.044, 0.036, 0.006), 7, deep * 0.9)
+        # Lubang hidung di pangkal paruh.
+        m.merge(disc(A(s * 0.094, 2.498, 1.500), 0.022, 0.012, (s, 0.45, 0.25), claw, 0.004, 8, 1))
+    # Mahkota: tujuh daun emas mengelilingi ubun-ubun, permata di tengah.
+    for k in range(-3, 4):
+        q = k * 0.40
+        o = A(math.sin(q) * 0.205, 2.455 + math.cos(q) * 0.150, 1.26 - abs(k) * 0.052)
+        L = (0.36, 0.27, 0.21, 0.15)[abs(k)]
+        leaf(m, o, (math.sin(q) * 0.62, 1.0, -0.34), (math.sin(q), 0.32, 0.95), L, 0.125, [metal * 0.75, metal, metal * 1.35], 0.012, ME)
+        m.merge(disc(o + A(math.sin(q) * 0.012, 0.035, 0.022), 0.026, 0.026, (math.sin(q), 0.3, 0.95), RED if k % 2 == 0 else INDIGO, 0.018, 10))
+    m.tube([A(math.sin(q) * 0.216, 2.452 + math.cos(q) * 0.150, 1.268 - abs(q) * 0.13) for q in np.linspace(-1.45, 1.45, 13)], 0.022, 6, metal, ME)
+    # Sumping di belakang mata dan jambul panjang yang menyapu ke belakang.
+    for s in (-1, 1):
+        for k, (dy, L) in enumerate(((0.55, 0.30), (0.10, 0.36), (-0.35, 0.28))):
+            leaf(m, A(s * 0.196, 2.455 - 0.035 * k, 1.05), (s * 0.55, dy, -0.80), (s, 0.1, 0.5), L, 0.120, [metal * 0.7, metal, metal * 1.3], 0.02, ME)
+    for k in range(-2, 3):
+        L = 0.98 - 0.12 * abs(k)
+        leaf(m, A(k * 0.052, 2.585 - 0.012 * abs(k), 1.06), (k * 0.17, 0.50, -1.0), (k * 0.12, 1.0, 0.45), L, 0.150, [gold, deep, amber * 1.15], 0.05, 0.0, 0.16)
     b.mesh(m, "head")
-    # Bulu sayap: primer panjang di ujung, sekunder di tengah.
+
+    # Surai leher, sirap bulu badan, dan kalung.
+    nd = norm(A(0, 0.52, 0.44))
+    nv = norm(np.cross(A(1, 0, 0), nd))
+    m = Mesh()
+    ax = lambda t: (A(0, 2.34, 1.00) + (A(0, 1.86, 0.62) - A(0, 2.34, 1.00)) * t, (1, 0, 0), nv)
+    coat(m, f, 6, 12, ax, lambda t: (0, -0.86, -0.42 + 0.1 * t), lambda t: 0.30 + 0.16 * t, lambda t: 0.150 + 0.075 * t, lambda t: [gold * 0.7, amber * (1.12 - 0.35 * t), rgb("#e9bd63") * (1 - t) + amber * t], 5, 0.06)
+    b.mesh(m, "neck")
+    m = Mesh()
+    ax = lambda t: (A(0, 1.58, 0.74 - 1.62 * t), (1, 0, 0), (0, 1, 0))
+    saddle = lambda t, a: 0.9 < a % TAU < 2.24 and 0.22 < t < 0.76
+    coat(m, f, 9, 15, ax, lambda t: (0, -0.42 + 0.3 * t, -1), lambda t: 0.40, lambda t: 0.250 - 0.05 * t, lambda t: [wine, deep * 0.55 + gold * 0.45, amber], 8, 0.05, saddle)
+    for k in range(-3, 4):
+        a = k * 0.36
+        p, n = surface(f, A(0, 1.80, 0.62), (math.sin(a), -0.42, math.cos(a)))
+        T = A(0, -1, 0.1) - n * (A(0, -1, 0.1) @ n)
+        leaf(m, p + n * 0.075, T, n, (0.40, 0.31, 0.25, 0.18)[abs(k)], 0.185, [metal * 0.7, metal, metal * 1.35], 0.03, ME)
+        m.merge(disc(p + n * 0.110 + norm(T) * 0.07, 0.036, 0.036, n, RED if k % 2 == 0 else INDIGO, 0.022, 10))
+    # Pelana kain merah berpinggir emas.
+    arc = np.linspace(-1.18, 1.18, 13)
+    m.sheet([[(math.sin(a) * 0.55, 1.57 + math.cos(a) * 0.57, z) for a in arc] for z in np.linspace(0.32, -0.46, 5)], RED * 0.9, CL, two=True)
+    for z in (0.32, -0.46):
+        m.tube([(math.sin(a) * 0.56, 1.57 + math.cos(a) * 0.58, z) for a in arc], 0.024, 5, metal, ME)
+    for s in (-1, 1):
+        m.tube([(math.sin(1.18) * 0.56 * s, 1.57 + math.cos(1.18) * 0.58, z) for z in (0.32, -0.46)], 0.024, 5, metal, ME)
+    b.mesh(m, "hips")
+
+    # Sayap: bulu primer panjang di ujung, sekunder di tengah, dan tiga lapis penutup di atas lengan.
     for sd, x in (("L", 1), ("R", -1)):
-        part(b, chain([A(0.30 * x, 1.86, 0.30), A(1.70 * x, 2.05, 0.22), A(3.20 * x, 2.00, 0.25), A(4.40 * x, 1.90, -0.02)], A(0.22, 0.17, 0.12, 0.05)), 0.040, 700, gold, [f"w1.{sd}", f"w2.{sd}", f"w3.{sd}"], mods=(plume,), power=6)
-        for bone, x0, x1, n, L0, L1, sw in (("w1", 0.45, 1.75, 7, 1.15, 1.35, 0.02), ("w2", 1.75, 3.2, 8, 1.40, 1.60, 0.10), ("w3", 3.15, 4.75, 9, 1.75, 2.05, 0.55)):
+        knots = [A(0.30 * x, 1.84, 0.28), A(1.70 * x, 2.03, 0.20), A(3.20 * x, 1.985, 0.23), A(4.40 * x, 1.89, -0.03)]
+        arm = chain(knots, A(0.20, 0.13, 0.09, 0.04))
+        part(b, arm, 0.040, 420, gold * 0.6, [f"w1.{sd}", f"w2.{sd}", f"w3.{sd}"], power=6)
+        for bone, x0, x1, n, L0, L1, sw in (("w1", 0.45, 1.75, 7, 1.20, 1.45, 0.02), ("w2", 1.75, 3.2, 8, 1.50, 1.72, 0.10), ("w3", 3.15, 4.75, 9, 1.90, 2.25, 0.55)):
             m = Mesh()
+            y = lambda px: 1.86 + 0.17 * min(1.0, (px - 0.3) / 1.4) - 0.10 * max(0.0, (px - 3.0) / 1.5)
             for k in range(n):
                 t = k / (n - 1)
                 px = x0 + (x1 - x0) * t
-                L = L0 + (L1 - L0) * t
-                o = A(px * x, 1.98 - 0.02 * k / n, 0.12 - (0.25 * t if bone == "w3" else 0))
+                back = 0.25 * t if bone == "w3" else 0
                 ang = sw * t * 1.6
-                d = A(math.sin(ang) * x, -0.03, -math.cos(ang))
-                w_ = 0.135
-                sdv = A(math.cos(ang), 0, math.sin(ang) * x) * w_
-                c0, c1, c2 = gold * 0.9, (RED * 0.95 if bone != "w1" else gold), rgb("#3a2226") if bone == "w3" else GOLD * 1.1
-                m.sheet([[o - sdv, o + sdv], [o + d * L * 0.62 - sdv * 1.1, o + d * L * 0.62 + sdv * 1.1], [o + d * L - sdv * 0.35 - A(0, 0.03, 0), o + d * L + sdv * 0.35 - A(0, 0.03, 0)]], np.array([c0] * 2 + [c1] * 2 + [c2] * 2), two=True)
-                o2 = o + A(0, 0.05, 0.05)
-                m.sheet([[o2 - sdv * 0.9, o2 + sdv * 0.9], [o2 + d * L * 0.38 - sdv * 0.6, o2 + d * L * 0.38 + sdv * 0.6]], np.array([gold * 1.15] * 2 + [deep] * 2), two=True)
+                d = (math.sin(ang) * x, -0.03, -math.cos(ang))
+                L = L0 + (L1 - L0) * t
+                o = A(px * x, y(px) - 0.02 * k / n, 0.12 - back)
+                cols = [deep, wine if bone == "w3" else deep, amber if bone == "w3" else wine]
+                for nn, yy in (((0, 1, 0), 0.0), ((0, -1, 0), -0.02)):
+                    leaf(m, o + A(0, yy, 0), d, nn, L, 0.300, cols if yy == 0 else [amber * 0.8, gold, deep], 0.0, 0.0, 0.05)
+            for r, (z0, L, w_, cc) in enumerate(((-0.12, 0.98, 0.260, [wine, deep, gold]), (0.02, 0.66, 0.230, [deep, gold, amber]), (0.15, 0.42, 0.200, [gold, amber, rgb("#e9bd63")]))):
+                nn_ = n + 1
+                for k in range(nn_):
+                    t = (k + 0.5 * (r % 2)) / nn_
+                    px = x0 + (x1 - x0) * t
+                    back = 0.25 * t if bone == "w3" else 0
+                    ang = sw * t * 1.3
+                    d = (math.sin(ang) * x, -0.06 - 0.05 * r, -math.cos(ang))
+                    leaf(m, A(px * x, y(px) + 0.055 + 0.045 * r, z0 + 0.10 - back), d, (0, 1, 0.12), L, w_, cc, 0.02)
+            # Tepi depan sayap dibalut bulu pendek supaya lengannya tidak terlihat polos.
+            i0 = ("w1", "w2", "w3").index(bone)
+            ax = lambda t, p=knots[i0], q=knots[i0 + 1]: (p + (q - p) * min(t, 0.96), (0, 0, 1), (0, 1, 0))
+            rim = lambda t, a: math.cos(a) < -0.35
+            coat(m, arm, 9, 7, ax, lambda t: (1.0 * x, 0, -0.42), lambda t: 0.36 - 0.05 * i0, lambda t: 0.190 - 0.03 * i0, lambda t: [deep, gold, amber], 21 + i0, 0.022, rim)
             b.mesh(m, f"{bone}.{sd}")
+        # Kaki: celana bulu tebal, betis pendek bersisik, cakar gelap.
+        kn, q = J[f"lo.{sd}"][1], J[f"lo.{sd}"][2]
+        hip = J[f"up.{sd}"][1]
+        fl = chain([hip, kn + A(0, 0.02, 0), kn + A(0, -0.18, -0.01)], A(0.27, 0.185, 0.10))
+        part(b, fl, 0.045, 260, gold * 0.6, [f"up.{sd}", "hips"])
         m = Mesh()
-        q = J[f"lo.{sd}"][2]
-        m.tube([J[f"lo.{sd}"][1], q], A(0.085, 0.060), 7, rgb("#d9a83c"))
-        for a in (-0.55, 0, 0.55, math.pi):
-            m.tube([q, q + A(math.sin(a) * 0.24, -0.01, math.cos(a) * 0.24), q + A(math.sin(a) * 0.34, -0.05, math.cos(a) * 0.34)], A(0.050, 0.042, 0.005), 5, rgb("#d9a83c"))
+        ax = lambda t, hip=hip, kn=kn: (hip + (kn + A(0, -0.06, 0) - hip) * t, (1, 0, 0), (0, 0, 1))
+        coat(m, fl, 5, 9, ax, lambda t: (0, -1, -0.16), lambda t: 0.34, lambda t: 0.200 - 0.06 * t, lambda t: [wine, deep * (0.4 + 0.6 * t) + gold * (0.6 - 0.6 * t), amber], 11, 0.045)
+        b.mesh(m, f"up.{sd}")
+        m = Mesh()
+        m.tube([kn + A(0, -0.06, 0), (kn + q) / 2, q + A(0, 0.03, 0)], A(0.098, 0.078, 0.088), 9, horn)
+        for z in np.linspace(0.18, 0.46, 5):
+            m.tube([A(q[0], z, -0.01 + 0.02), A(q[0], z + 0.030, 0.0 + 0.02)], A(0.097, 0.084), 9, horn * 0.86)
+        for a, L in ((-0.62, 0.30), (0, 0.36), (0.62, 0.30), (math.pi, 0.24)):
+            d = A(math.sin(a), 0, math.cos(a))
+            m.tube([q + A(0, 0.03, 0), q + d * L * 0.55 + A(0, 0.055, 0), q + d * L + A(0, 0.03, 0)], A(0.066, 0.060, 0.046), 7, horn)
+            m.tube([q + d * (L - 0.02) + A(0, 0.045, 0), q + d * (L + 0.10) + A(0, 0.035, 0), q + d * (L + 0.17) + A(0, -0.045, 0)], A(0.042, 0.030, 0.002), 6, claw)
         b.mesh(m, f"lo.{sd}")
-        part(b, chain([J[f"up.{sd}"][1], J[f"up.{sd}"][2]], A(0.24, 0.10)), 0.040, 240, gold * 0.9, [f"up.{sd}", "hips"], mods=(plume,))
+
+    # Ekor: kipas panjang dengan mata bulu biru dan emas di ujungnya.
     m = Mesh()
     for k in range(9):
-        a = (k - 4) * 0.135
-        d = A(math.sin(a), 0.02 - 0.02 * abs(k - 4), -math.cos(a))
-        o = A(a * 0.45, 1.55, -0.95)
-        L = 2.15 - 0.08 * abs(k - 4)
-        s2 = A(math.cos(a), 0, math.sin(a)) * 0.125
-        m.sheet([[o - s2 * 0.6, o + s2 * 0.6], [o + d * L * 0.65 - s2, o + d * L * 0.65 + s2], [o + d * L - s2 * 0.4, o + d * L + s2 * 0.4]], np.array([gold] * 2 + [RED] * 2 + [GOLD * 1.3] * 2), two=True)
+        a = (k - 4) * 0.145
+        d = A(math.sin(a), 0.03 - 0.022 * abs(k - 4), -math.cos(a))
+        o = A(a * 0.45, 1.56 - 0.006 * abs(k - 4), -0.92)
+        L = 2.45 - 0.13 * abs(k - 4)
+        for nn, yy in (((0, 1, 0), 0.0), ((0, -1, 0), -0.02)):
+            leaf(m, o + A(0, yy, 0), d, nn, L, 0.270, [gold, deep, amber], 0.0, 0.0, 0.10)
+        e = o + d * L * 0.84 + A(0, 0.022 - 0.07, 0)
+        m.merge(disc(e, 0.082, 0.120, (0, 1, 0), metal, 0.016, 12, 2, tilt=-a))
+        m.merge(disc(e + A(0, 0.010, 0), 0.050, 0.075, (0, 1, 0), INDIGO, 0.016, 12, 2, tilt=-a))
+    for k in range(6):
+        a = (k - 2.5) * 0.17
+        leaf(m, A(a * 0.5, 1.66, -0.78), (math.sin(a), 0.0, -math.cos(a)), (0, 1, 0), 0.95, 0.240, [amber * 0.8, amber, deep], 0.03, 0.0, 0.06)
     b.mesh(m, "tail1")
-    # Pelana.
-    m = Mesh()
-    m.sheet([[(math.sin(a) * 0.53, 1.58 + math.cos(a) * 0.56, z) for a in np.linspace(-1.5, 1.5, 11)] for z in np.linspace(0.30, -0.42, 5)], RED * 0.9, CL, two=True)
-    b.mesh(m, "hips")
 
     def wings(amp, base, fold=0.0):
         def f(t):
@@ -482,7 +608,13 @@ def garuda():
         return f
 
     def rest(t):
-        p, o = wings(2.0, 6, 1.0)(t)
+        # Pose lambang: kedua sayap terangkat ke belakang, bulunya menjuntai seperti tirai.
+        a = t * TAU
+        p = {"hips": (0, 0, 0), "tail1": (3 * S(a - 0.8), 0, 0)}
+        for sd, x in (("L", 1), ("R", -1)):
+            p[f"w1.{sd}"] = eul(-46, 12 * x, (34 + 2.0 * S(a)) * x)
+            p[f"w2.{sd}"] = eul(-10, 16 * x, (12 + 1.5 * S(a - 0.6)) * x)
+            p[f"w3.{sd}"] = eul(-8, 22 * x, (6 + 2.0 * S(a - 1.2)) * x)
         p["neck"] = (4 * S(t * TAU), 12 * S(t * TAU + 0.8), 0)
         p["head"] = (0, 10 * S(t * TAU + 0.8), 0)
         return p, (0, 0.02 * S(t * TAU), 0)
