@@ -51,6 +51,11 @@ void main(){
   col *= 0.82 + 0.36 * iVar.y;
   col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(0.50, 0.44, 0.45), smoothstep(0.35, 0.75, reg.b));
   #endif
+  #ifdef KARANG
+  // Empat warna karang; ujung cabangnya lebih muda daripada pangkalnya.
+  vec3 kr = iVar.y < 0.30 ? vec3(2.70, 0.26, 0.46) : iVar.y < 0.55 ? vec3(2.80, 0.70, 0.10) : iVar.y < 0.78 ? vec3(1.90, 1.05, 0.14) : vec3(0.80, 0.30, 1.20);
+  col = kr * mix(0.32, 1.0, sat(position.y * 1.1));
+  #endif
   vC = col;
   float d = distance(cameraPosition, iPos.xyz);
   vF = vec2(smoothstep(uFade.x, uFade.y, d), smoothstep(uFade.z, uFade.w, d));
@@ -139,6 +144,7 @@ export class Flora {
         const defines: Record<string, string | number> = { ...DEFS };
         if (ROCK.has(kind)) defines.ROCK = 1;
         if (SEA.has(kind)) defines.SEAFLOOR = 1;
+        if (name === 'karang') defines.KARANG = 1;
         if (a2c && !ROCK.has(kind)) defines.A2C = 1;
         const mat = new THREE.ShaderMaterial({ vertexShader: COMMON + VERT, fragmentShader: COMMON + SHADOW + FRAG, uniforms, defines, side: ROCK.has(kind) ? THREE.FrontSide : THREE.DoubleSide });
         mat.alphaToCoverage = a2c && !ROCK.has(kind);

@@ -207,16 +207,28 @@ impl Veg {
                 let x = -HALF + (i as f32 + hash01(i, j, 955)) * Q;
                 let z = -HALF + (j as f32 + hash01(i, j, 956)) * Q;
                 let h = w.height(x, z);
-                if h < -8.5 || banned(x, z) {
+                if h < -13.0 || banned(x, z) {
                     continue;
                 }
                 let wl = w.water_level(x, z);
                 let y = h - 0.05;
                 if h < -1.1 {
+                    // Karang tumbuh berumpun: satu induk besar dikelilingi anakan yang lebih kecil.
                     let reef = fbm(x / 30.0, z / 30.0, 3, 957) * 0.5 + 0.5;
-                    if r1 < 0.36 * sstep(0.44, 0.66, reef) * sstep(-8.5, -5.0, h) {
-                        let k = if t < 0.40 { K::Karang } else if t < 0.68 { K::KarangKipas } else { K::Lamun };
-                        add(k, x, y, z, 0.7 + 0.8 * r2, r);
+                    let dens = sstep(0.42, 0.62, reef) * sstep(-13.0, -8.0, h);
+                    if r1 < 0.40 * dens {
+                        for c in 0..1 + (dens * (1.0 + 3.0 * t)) as i32 {
+                            let q = hash2(i * 7 + c, j * 5 - c, 961);
+                            let (qa, qb, qc) = ((q & 1023) as f32 / 1023.0, ((q >> 10) & 255) as f32 / 255.0, ((q >> 18) & 255) as f32 / 255.0);
+                            let far = if c == 0 { 0.0 } else { 0.7 + 1.1 * qb };
+                            let (px, pz) = (x + (qa * TAU).sin() * far, z + (qa * TAU).cos() * far);
+                            let ph = w.height(px, pz);
+                            if ph > -0.9 {
+                                continue;
+                            }
+                            let k = if qc < 0.42 { K::Karang } else if qc < 0.72 { K::KarangKipas } else { K::Lamun };
+                            add(k, px, ph - 0.05, pz, if c == 0 { 0.95 + 0.9 * r2 } else { 0.5 + 0.6 * qb }, q);
+                        }
                     } else if r1 < 0.012 {
                         add(K::BatuBesar, x, y - 0.3, z, 0.4 + 0.6 * r2, r);
                     }
