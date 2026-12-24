@@ -1748,12 +1748,14 @@ export class Game {
     this.photo = { d: 5, y: this.cam.yaw, p: 0.15, hour: this.hour };
     this.hud.dim(true);
     this.touch.show(false);
+    this.inp.still = true;
     this.inp.free();
     this.foto.show(true);
   }
   endPhoto(): void {
     if (!this.photo) return;
     this.photo = null;
+    this.inp.still = false;
     this.foto.show(false);
     this.hud.dim(false);
     this.refreshTouch();

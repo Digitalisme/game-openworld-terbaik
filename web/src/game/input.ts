@@ -59,6 +59,8 @@ export class Input {
       if (document.pointerLockElement) {
         this.locked = performance.now();
         this.refused = 0;
+        // Permintaan lama bisa baru dikabulkan setelah panel terbuka; lepaskan lagi supaya tombolnya bisa diklik.
+        if (this.menu || this.still) this.free();
         return;
       }
       if (!this.quiet && !this.menu) {
@@ -123,6 +125,8 @@ export class Input {
   /** Kunci kursor dilarang (misalnya di dalam bingkai): kamera diputar dengan menyeret, klik kiri tetap menyerang. */
   private loose = false;
   private refused = 0;
+  /** Kursor harus bebas walau tidak ada panel, misalnya di mode foto. */
+  still = false;
   /** Lepas kursor atas kemauan permainan sendiri, bukan karena pemain menekan Esc. */
   free(): void {
     if (!document.pointerLockElement) return;
