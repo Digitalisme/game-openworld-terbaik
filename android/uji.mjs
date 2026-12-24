@@ -1,7 +1,7 @@
 // Jalankan game di emulator atau ponsel yang tersambung lewat adb, memakai APK yang sudah dibangun.
 //   node android/uji.mjs <folder hasil>
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const out = process.argv[2] ?? 'uji/android';
 const PAKET = 'id.digitalisme.layangnusa';
@@ -16,6 +16,21 @@ const cek = (n, v, x = '') => {
   console.log(v ? 'LULUS' : 'GAGAL', n, x);
   if (!v) gagal.push(n);
 };
+/** Berhenti dengan bahan yang cukup untuk mencari sebabnya. */
+function menyerah(sebab) {
+  console.log(`GAGAL ${sebab}`);
+  try {
+    console.log(adb('devices'));
+    layar('0-gagal');
+    console.log(sh('logcat -d -t 4000').split('\n').filter((l) => /LayangNusa|chromium|cr_|DEBUG|AndroidRuntime|lowmemory|lmkd|ActivityManager.*(died|kill)|libEGL|GLES|Fatal/i.test(l)).slice(-90).join('\n'));
+  } catch (e) {
+    console.log('perangkat tidak menjawab:', String(e.message).slice(0, 300));
+  }
+  if (existsSync('emulator.log')) console.log('--- emulator.log ---\n' + readFileSync('emulator.log', 'utf8').slice(-4000));
+  process.exit(1);
+}
+process.on('unhandledRejection', (e) => menyerah(String(e?.stack ?? e)));
+process.on('uncaughtException', (e) => menyerah(String(e?.stack ?? e)));
 /** Tunggu sampai `f` benar, paling lama `detik`. */
 async function sampai(detik, f) {
   for (const batas = Date.now() + detik * 1000; Date.now() < batas; await tidur(500)) {
@@ -36,15 +51,15 @@ const alamat = await sampai(90, async () => {
   const t = await fetch('http://127.0.0.1:9333/json').then((r) => r.json()).catch(() => []);
   return t.find((x) => x.url.includes('index.html'))?.webSocketDebuggerUrl;
 });
-if (!alamat) {
-  layar('0-gagal');
-  console.log(sh('logcat -d -t 200 *:W'));
-  throw new Error('halaman game tidak ditemukan di dalam WebView');
-}
+if (!alamat) menyerah('halaman game tidak ditemukan di dalam WebView');
 const ws = new WebSocket(alamat);
 await new Promise((ok, no) => Object.assign(ws, { onopen: ok, onerror: no }));
 let nomor = 0;
 const jawab = new Map();
+let selesai = false;
+ws.onclose = () => {
+  if (!selesai) menyerah('sambungan ke halaman terputus');
+};
 ws.onmessage = (m) => {
   const d = JSON.parse(m.data);
   jawab.get(d.id)?.(d);
@@ -109,6 +124,7 @@ await js('nusa.game.persist(true)');
 await tidur(6000);
 const log = sh('logcat -d -s LayangNusa:E AndroidRuntime:E').split('\n').filter((l) => l && !l.startsWith('---'));
 cek('tanpa galat', !log.length, log.slice(0, 6).join('\n'));
+selesai = true;
 ws.close();
 
 // ---- APK rilis: dipasang menimpa versi debug, berjalan apa adanya ----

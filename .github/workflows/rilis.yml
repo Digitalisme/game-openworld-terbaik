@@ -89,9 +89,12 @@ jobs:
             hdiutil detach /tmp/dmg -quiet
             codesign --verify --deep --strict --verbose=1 "/tmp/$jenis/Layang Nusa.app"
           done
-          "/tmp/AppleSilicon/Layang Nusa.app/Contents/MacOS/Layang Nusa" "--uji=$PWD/uji/applesilicon"
           softwareupdate --install-rosetta --agree-to-license > /dev/null 2>&1 || true
-          arch -x86_64 "/tmp/Intel/Layang Nusa.app/Contents/MacOS/Layang Nusa" "--uji=$PWD/uji/intel"
+          # Dibuka lewat "open", sama seperti klik ganda di Finder; hasilnya dibaca dari berkas.
+          open -W -n "/tmp/AppleSilicon/Layang Nusa.app" --args "--uji=$PWD/uji/applesilicon"
+          open -W -n --arch x86_64 "/tmp/Intel/Layang Nusa.app" --args "--uji=$PWD/uji/intel"
+          cat uji/*/hasil.json
+          node -e "for (const j of ['applesilicon', 'intel']) { const h = require(process.cwd() + '/uji/' + j + '/hasil.json'); if (!h.siap || h.galat.length) process.exit(1); }"
       - name: Jalankan AppImage dan paket deb
         if: matrix.nama == 'linux'
         timeout-minutes: 12
@@ -159,10 +162,10 @@ jobs:
             kill -0 $! 2> /dev/null || { cat emulator.log; exit 1; }
             sleep 2
           done
-          "$adb" shell 'input keyevent 82; settings put global window_animation_scale 0; settings put secure immersive_mode_confirmations confirmed; getprop ro.build.version.release; dumpsys package com.google.android.webview | grep versionName | head -1' || { tail -40 emulator.log; exit 1; }
+          "$adb" shell 'wm size 720x1440; wm density 320; input keyevent 82; settings put global window_animation_scale 0; settings put secure immersive_mode_confirmations confirmed; getprop ro.build.version.release; dumpsys package com.google.android.webview | grep versionName | head -1' || { tail -40 emulator.log; exit 1; }
       - name: Jalankan APK di emulator
         timeout-minutes: 18
-        run: node android/uji.mjs uji/android
+        run: free -m; nproc; node android/uji.mjs uji/android || { free -m; sudo dmesg | grep -i 'oom\|killed' | tail -5; exit 1; }
       - name: Gambar kecil ke log # SEMENTARA
         if: always()
         run: |
