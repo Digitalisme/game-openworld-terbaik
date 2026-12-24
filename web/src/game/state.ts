@@ -12,6 +12,8 @@ export interface Save {
   pos: [number, number, number, number];
   hour: number;
   shrines: ShrineId[];
+  /** Ujian yang sudah lulus tetapi lenteranya belum dinyalakan. */
+  passed: ShrineId[];
   towers: number[];
   chests: number[];
   campChests: number[];
@@ -50,7 +52,7 @@ export interface Settings {
 }
 
 export const freshSave = (hero: 'raka' | 'sekar'): Save => ({
-  v: 1, hero, pos: [-172, 0, 621, Math.PI], hour: 7.4, shrines: [], towers: [], chests: [], campChests: [], camps: [], feathers: [], offered: 0, kepeng: 0,
+  v: 1, hero, pos: [-172, 0, 621, Math.PI], hour: 7.4, shrines: [], passed: [], towers: [], chests: [], campChests: [], camps: [], feathers: [], offered: 0, kepeng: 0,
   items: { mangga: 1, nasi: 0, jamu: 0 }, hp: 100, hpMax: 100, staMax: 100, asah: 0, quests: {}, tracked: 'utama', horse: false, regions: [], finale: false, play: 0, skill: 0, lessons: [], treasure: false,
   jid: Math.random().toString(36).slice(2, 12), at: Date.now(),
 });

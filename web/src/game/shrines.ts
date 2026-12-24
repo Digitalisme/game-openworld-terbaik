@@ -41,7 +41,7 @@ export class Trials {
 
   reset(): void {
     this.cancel();
-    this.passed.clear();
+    this.passed = new Set(this.g.save?.passed ?? []);
     for (const id of this.guards) this.g.core.x.despawn(id);
     this.guards.clear();
     this.guardSpawned = false;
@@ -147,6 +147,8 @@ export class Trials {
 
   private pass(id: ShrineId, msg: string): void {
     this.passed.add(id);
+    this.g.save.passed = [...this.passed];
+    this.g.persist();
     this.g.snd.play(57, 0.9);
     this.g.hud.timer(null);
     this.g.hud.banner(msg, `Kembali ke sanggar dan nyalakan ${SHRINES[id].name}`, 4200);
@@ -453,6 +455,7 @@ export class Trials {
     this.boss = false;
     g.bossId = -1;
     this.passed.add('kawah');
+    this.g.save.passed = [...this.passed];
     g.slowmo(0.22, 2.4);
     g.cam.kick(1.4);
     g.snd.play(55, 1, 0.7);
@@ -524,6 +527,7 @@ export class Trials {
     g.mode = 'main';
     this.lighting = false;
     this.passed.delete(id);
+    g.save.passed = [...this.passed];
     g.core.x.set_stats(g.save.hpMax, -1, -1, -1, -1, -1);
     g.core.x.refill();
     g.questEvent('shrine', id);
