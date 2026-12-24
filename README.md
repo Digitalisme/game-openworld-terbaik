@@ -1,12 +1,16 @@
 # Layang Nusa
 
-![Layang Nusa: kepulauan dengan gunung berapi dan kampung di tepi pantai](docs/media/sampul.jpg)
+![Layang Nusa: kepulauan dengan gunung berapi, kampung di tepi pantai, dan langit penuh layangan](docs/media/sampul.jpg)
 
 Game petualangan dunia terbuka yang berjalan di peramban. Kamu anak pembuat layangan di Kampung Muara. Buto Kala menelan cahaya tujuh lentera, dan orang-orang mulai lupa jalan pulang. Terbanglah dengan layangan berangka bulu Garuda dan nyalakan semuanya lagi.
 
 ![Kepulauan Nusa saat matahari baru terbit: kampung, sawah teras, dan Gunung Kala](docs/media/nusa.webp)
 
 Dunianya disimulasikan dengan **Rust** (WebAssembly), digambar dengan **Three.js**, dan semua model serta animasinya dibuat dengan skrip **Blender**. Bisa dimainkan dengan **stik**, **layar sentuh**, atau keyboard dan mouse. Selain huruf, tidak ada aset unduhan: tekstur, model, animasi, peta, efek suara, dan musiknya dibuat oleh kode di repo ini.
+
+[![Cuplikan: terbang di atas sawah, menyalakan lentera, dan menunggangi Garuda](docs/media/cuplikan.webp)](docs/media/cuplikan.mp4)
+
+Tekan gambar di atas untuk [video 35 detik dengan musiknya](docs/media/cuplikan.mp4).
 
 ## Mainkan
 
@@ -63,6 +67,8 @@ Memanjat tidak butuh tombol: dorong saja ke arah tebing.
 | --- | --- |
 | ![Danau Wening dan sanggar lentera di tengahnya](docs/media/danau.webp) | ![Dermaga kampung saat senja](docs/media/dermaga.webp) |
 | ![Sawah teras di kaki bukit](docs/media/sawah.webp) | ![Kampung Muara pada malam hari](docs/media/malam.webp) |
+| ![Menyelam di atas terumbu karang](docs/media/terumbu.webp) | ![Menunggangi Garuda di atas laut saat matahari terbit](docs/media/garuda.webp) |
+| ![Jalan masuk Kampung Muara berhias penjor](docs/media/kampung.webp) | ![Berhadapan dengan Buto Kala di kawah](docs/media/bos.webp) |
 
 ## Cara kerjanya
 
