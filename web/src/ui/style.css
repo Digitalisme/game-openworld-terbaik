@@ -279,6 +279,12 @@ body.sentuh .fps { bottom: auto; top: 50%; }
   .hadiah h2 { font-size: 23px; }
   .hadiah p { font-size: 15px; }
   .bos { width: min(360px, 36vw); }
+  .papan { top: 27%; }
+  .papan strong { font-size: 25px; }
+  .papan span { font-size: 14px; margin-top: 4px; }
+  /* Layar mendatar yang pendek: pemberitahuan pindah ke celah antara nyawa dan tombol atas, tidak menutupi tombol jurus. */
+  body.sentuh .toast { top: calc(9px + var(--sat)); right: auto; left: calc(152px + var(--sal)); justify-items: start; }
+  body.sentuh .toast div { max-width: min(300px, calc(100vw - 446px)); padding: 5px 11px; font-size: 14px; }
 }
 @media (max-width: 700px) and (min-height: 481px) {
   .menu { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: calc(12px + var(--sat)) 12px calc(12px + var(--sab)); gap: 10px; }

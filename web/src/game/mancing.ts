@@ -85,7 +85,7 @@ export class Angling {
     const p = g.pos;
     const here = { x: p.x, y: p.y, z: p.z, r: 1, icon: 'kail' };
     if (this.phase === 'gigit') return [{ ...here, text: 'Tarik!', bias: 9, run: () => this.pull() }];
-    if (this.phase === 'tunggu') return [{ ...here, text: 'Angkat kail', bias: 9, run: () => this.stop() }];
+    if (this.phase === 'tunggu') return [{ ...here, text: 'Angkat kail', bias: 9, run: () => this.early() }];
     if (this.busy || g.trials.busy || g.nearFoe(16)) return [];
     const i = this.near();
     // Bias negatif: warga, peti, dan perahu yang dekat tetap didahulukan.
@@ -121,6 +121,14 @@ export class Angling {
     this.t = 0;
     this.wait = rnd(2.4, 6.5);
     this.nibble = Math.random() < 0.6 ? rnd(1.1, Math.max(1.2, this.wait - 0.9)) : 99;
+  }
+  /** Kail diangkat sebelum ada yang menyambar; bila tertipu cicipan, jelaskan sebabnya. */
+  private early(): void {
+    // Tombol ditekan tepat pada bingkai ikan menyambar: tetap dihitung tarikan.
+    if (this.phase === 'gigit') return this.pull();
+    const n = this.t - this.nibble;
+    if (n > 0 && n < 0.9) this.g.hud.toast('Terlalu cepat. Tunggu sampai pelampungnya tenggelam', 'kail');
+    this.stop();
   }
   /** Berhenti tanpa hasil, atau setelah tangkapan ditunjukkan. */
   stop(): void {
@@ -188,6 +196,7 @@ export class Angling {
         this.splash(this.bob, 9);
         this.ring(this.bob, 2.6);
         g.snd.play(24, 0.5, 1.1);
+        if (!Object.keys(g.save.fish ?? {}).length) g.hud.toast('Tunggu pelampungnya tenggelam, lalu tarik', 'kail');
         this.settle();
       }
     } else if (this.phase === 'tunggu') {
