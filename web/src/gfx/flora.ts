@@ -88,7 +88,7 @@ void main(){
   // Batang dan daun di antara lensa dan tokoh menipis, supaya tokohnya tidak pernah tertutup.
   vec3 aim = uPlayer + vec3(0.0, 1.0, 0.0) - cameraPosition;
   float al = dot(aim, aim);
-  if (al < 200.0) {
+  if (al > 1.5 && al < 200.0) {
     vec3 fr = vP - cameraPosition;
     float s = dot(fr, aim) / al;
     vec3 off = fr - aim * s;

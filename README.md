@@ -10,7 +10,7 @@ Dunianya disimulasikan dengan **Rust** (WebAssembly), digambar dengan **Three.js
 
 [![Cuplikan: terbang di atas sawah, menyalakan lentera, dan menunggangi Garuda](docs/media/cuplikan.webp)](docs/media/cuplikan.mp4)
 
-Tekan gambar di atas untuk [video 35 detik dengan musiknya](docs/media/cuplikan.mp4).
+Tekan gambar di atas untuk [video 38 detik dengan musiknya](docs/media/cuplikan.mp4).
 
 ## Mainkan
 
@@ -66,10 +66,12 @@ Memanjat tidak butuh tombol: dorong saja ke arah tebing.
 
 | | |
 | --- | --- |
-| ![Danau Wening dan sanggar lentera di tengahnya](docs/media/danau.webp) | ![Dermaga kampung saat senja](docs/media/dermaga.webp) |
+| ![Danau Wening dan sanggar lentera di tengahnya](docs/media/danau.webp) | ![Memancing di ujung dermaga saat senja](docs/media/mancing.webp) |
 | ![Sawah teras di kaki bukit](docs/media/sawah.webp) | ![Kampung Muara pada malam hari](docs/media/malam.webp) |
 | ![Menyelam di atas terumbu karang](docs/media/terumbu.webp) | ![Menunggangi Garuda di atas laut saat matahari terbit](docs/media/garuda.webp) |
-| ![Jalan masuk Kampung Muara berhias penjor](docs/media/kampung.webp) | ![Berhadapan dengan Buto Kala di kawah](docs/media/bos.webp) |
+| ![Jalan masuk Kampung Muara berhias penjor](docs/media/kampung.webp) | ![Berkuda di Padang Sabana](docs/media/sabana.webp) |
+| ![Lentera Pesisir menyala kembali](docs/media/lentera.webp) | ![Melawan pasukan topeng di tepi rimba](docs/media/kemah.webp) |
+| ![Candi Purnama di kaki Gunung Kala](docs/media/candi.webp) | ![Berhadapan dengan Buto Kala di kawah](docs/media/bos.webp) |
 
 ## Cara kerjanya
 
