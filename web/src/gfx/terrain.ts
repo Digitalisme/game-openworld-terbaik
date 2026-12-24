@@ -16,11 +16,13 @@ void main(){
   // Metrik yang sama dengan pemilih LOD di Rust, supaya sambungan antar tingkat selalu rapat.
   float d = length(vec3(wp - cameraPosition.xz, uAgl));
   float r1 = uR0 * exp2(lod);
-  float m = sat((d - r1 * 0.66) / (r1 * 0.28));
+  float m = sat((d - r1 * 0.74) / (r1 * 0.24));
   vec2 odd = fract(g * uGrid * 0.5) * 2.0 / uGrid;
   g -= odd * m;
   wp = aNode.xy + g * aNode.z;
-  float h = terrainH(wp);
+  // position.y = 1 menandai rok: dinding pendek di tepi petak yang menutup beda tinggi
+  // dengan petak tetangga yang kisinya dua kali lebih kasar.
+  float h = terrainH(wp) - position.y * (aNode.z / uGrid * 3.0 + 0.5);
   vP = vec3(wp.x, h, wp.y);
   vDist = distance(cameraPosition, vP);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
@@ -176,15 +178,28 @@ export class Terrain {
 
     const g = new THREE.InstancedBufferGeometry();
     const n = grid + 1;
-    const pos = new Float32Array(n * n * 3);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) pos.set([i / grid, 0, j / grid], (j * n + i) * 3);
+    const pos: number[] = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) pos.push(i / grid, 0, j / grid);
     const idx: number[] = [];
     for (let j = 0; j < grid; j++)
       for (let i = 0; i < grid; i++) {
         const a = j * n + i;
         idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
       }
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    // Empat rok menghadap ke luar petak: [vertex awal, langkah, balik arah].
+    for (const [start, step, flip] of [[0, 1, false], [grid * n, 1, true], [0, n, true], [grid, n, false]] as [number, number, boolean][]) {
+      const b0 = pos.length / 3;
+      for (let k = 0; k < n; k++) {
+        const v = (start + k * step) * 3;
+        pos.push(pos[v], 1, pos[v + 2]);
+      }
+      for (let k = 0; k < grid; k++) {
+        const [t0, t1, b, c] = [start + k * step, start + (k + 1) * step, b0 + k, b0 + k + 1];
+        if (flip) idx.push(t0, b, t1, t1, b, c);
+        else idx.push(t0, t1, b, t1, c, b);
+      }
+    }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
     this.nodes = new THREE.InstancedBufferAttribute(new Float32Array(1400 * 4), 4);
     this.nodes.setUsage(THREE.DynamicDrawUsage);
@@ -213,6 +228,6 @@ export class Terrain {
     this.nodes.addUpdateRange(0, n * 4);
     this.nodes.needsUpdate = true;
     this.geo.instanceCount = n;
-    this.tris = n * this.grid * this.grid * 2;
+    this.tris = n * (this.grid * this.grid + this.grid * 4) * 2;
   }
 }
