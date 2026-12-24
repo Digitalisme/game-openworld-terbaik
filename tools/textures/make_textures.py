@@ -207,7 +207,9 @@ def water(n=512):
         if kk < 1:
             continue
         ph = r.uniform(0, 2 * np.pi)
-        w = np.sin(2 * np.pi * (kx * x + ky * y) + ph + 0.6 * np.sin(2 * np.pi * (ky * x - kx * y) / max(kk, 1) + ph))
+        # Lekukannya juga harus berfrekuensi bulat, kalau tidak tepi ubinnya tidak menyambung.
+        qx, qy = int(round(ky / kk)), int(round(-kx / kk))
+        w = np.sin(2 * np.pi * (kx * x + ky * y) + ph + 0.6 * np.sin(2 * np.pi * (qx * x + qy * y) + ph))
         h += (np.exp(w - 1)) / kk**1.15
     h = norm01(h)
     dx = (np.roll(h, 1, 1) - np.roll(h, -1, 1)) * 14
@@ -219,10 +221,12 @@ def water(n=512):
     e1, e2, _ = worley(n, 21, 113)
     foam = ss(0.22, 0.0, d2 - d1 + wob) * 0.8 + ss(0.2, 0.0, e2 - e1 + wob) * 0.4
     img = np.stack([dx * inv * 0.5 + 0.5, dy * inv * 0.5 + 0.5, np.clip(foam, 0, 1)], -1)
-    Image.fromarray((img * 255).astype(np.uint8)).save(f"{OUT}/water.webp", quality=92, method=6)
+    # Tanpa kehilangan mutu: kompresi biasa mencampur buih ke arah ombak dan merusak sambungan tepi.
+    Image.fromarray((img * 255).round().astype(np.uint8)).save(f"{OUT}/water.webp", lossless=True, quality=100, method=6)
 
 
-detail()
-noise()
-clouds()
-water()
+if __name__ == "__main__":
+    # Tanpa nama, semua tekstur dibuat; dengan nama, hanya yang disebut.
+    todo = {"detail": detail, "noise": noise, "clouds": clouds, "water": water}
+    for name in [a for a in sys.argv[2:] if a in todo] or todo:
+        todo[name]()

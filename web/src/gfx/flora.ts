@@ -45,7 +45,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
   #else
   vec4 lit = texture2D(tLight, uvw), reg = texture2D(tReg, uvw);
-  vS = vec3(mountainSun(lit) * cloudShade(iPos.xz), lit.b * 0.7 + 0.3, reg.b);
+  vS = vec3(mountainSun(lit) * cloudShade(iPos.xz), (lit.b * 0.7 + 0.3) * (1.0 + 0.4 * reg.r + 1.1 * reg.b), reg.b);
   vec3 col = color.rgb * color.rgb;
   #ifndef ROCK
   vec3 t = mix(vec3(0.80, 0.90, 0.78), vec3(1.22, 1.08, 0.86), iVar.y);
@@ -85,6 +85,14 @@ void main(){
   #else
   float dz = ign(gl_FragCoord.xy);
   if (dz >= vF.x || dz < vF.y) discard;
+  // Batang dan daun di antara lensa dan tokoh menipis, supaya tokohnya tidak pernah tertutup.
+  vec3 aim = uPlayer + vec3(0.0, 1.0, 0.0) - cameraPosition;
+  float al = dot(aim, aim);
+  if (al < 200.0) {
+    vec3 fr = vP - cameraPosition;
+    float s = dot(fr, aim) / al;
+    if (s < 0.94 && dz > smoothstep(0.30, 1.15, length(fr - aim * s)) + smoothstep(0.82, 0.94, s)) discard;
+  }
   #ifndef ROCK
   #ifdef A2C
   a = clamp((a - 0.45) / max(fwidth(a), 1e-4) + 0.5, 0.0, 1.0);

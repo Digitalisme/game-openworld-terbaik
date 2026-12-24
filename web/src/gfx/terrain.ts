@@ -122,8 +122,8 @@ void main(){
 
   float sun = mountainSun(lit) * cloudShade(vP.xz);
   if (vDist < 170.0 && sun > 0.01) sun *= shadowAt(vP, N0, gl_FragCoord.xy);
-  // Di rimba, cahaya yang lolos dari tajuk ikut menerangi lantainya.
-  float ao = (lit.b * lit.b * 0.75 + 0.25) * (1.0 + 0.7 * reg.r);
+  // Di rimba, cahaya yang lolos dari tajuk ikut menerangi lantainya; di kawah, pijar lavanya.
+  float ao = (lit.b * lit.b * 0.75 + 0.25) * (1.0 + 0.7 * reg.r + 0.8 * ash);
   vec3 col = lightSurface(c, N, V, vP, sun, ao, 0.12, 0.0);
 
   // Kilap basah dan sawah tergenang memantulkan langit.
