@@ -30,6 +30,8 @@ const flush = () => {
   size = 0;
 };
 for (const f of files.sort()) {
+  // Pemasangan ke layar utama hanya berlaku untuk situs mandiri.
+  if (/^(ikon\/|sw\.js|manifest\.webmanifest)/.test(f)) continue;
   if (/\.(glb|bin|wasm)$/.test(f)) {
     const b = readFileSync(path.join(src, f)).toString('base64');
     if (size + b.length > 4.2e6) flush();
@@ -41,7 +43,7 @@ for (const f of files.sort()) {
   }
 }
 flush();
-const html = readFileSync(path.join(src, 'index.html'), 'utf8');
+const html = readFileSync(path.join(src, 'index.html'), 'utf8').replace(/\s*<link rel="(manifest|icon|apple-touch-icon)"[^>]*>/g, '');
 writeFileSync(path.join(dst, 'index.html'), html.replace(/\s*<script type="module"/, `\n  <script>window.__PAKET__=${JSON.stringify(map)}</script>\n  <script type="module"`));
 const out = [];
 const list = (d) => readdirSync(d).forEach((f) => {

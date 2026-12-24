@@ -1,0 +1,20 @@
+// Hasil bangun produksi: muat sekali, putus internet, lalu buka lagi dari simpanan luring.
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const url = process.env.URL ?? 'http://localhost:4173/';
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 640, height: 360 } });
+const p = await ctx.newPage();
+const err = [];
+p.on('pageerror', (e) => err.push(e.message));
+const siap = () => p.waitForFunction(() => window.ready || window.failed, null, { timeout: 20000 }).then(() => p.evaluate(() => window.failed ?? 'siap'));
+await p.goto(`${url}?uji=1&q=hemat`);
+console.log('daring:', await siap());
+await p.evaluate(() => navigator.serviceWorker.ready.then((r) => new Promise((s) => { const t = setInterval(() => { if (r.active?.state === 'activated') { clearInterval(t); s(); } }, 100); })));
+console.log('tersimpan:', await p.evaluate(async () => { const k = await caches.keys(); const c = await caches.open(k[0]); return `${k.join(', ')} berisi ${(await c.keys()).length} berkas`; }));
+await ctx.setOffline(true);
+await p.reload();
+console.log('luring:', await siap(), await p.locator('.judul nav button').allTextContents());
+const m = await p.evaluate(async () => { const r = await fetch(document.querySelector('link[rel=manifest]').href); const j = await r.json(); return `${j.name}, ${j.display}, ${j.icons.length} ikon`; });
+console.log('manifest:', m, '| galat:', err.length ? err : 'tidak ada');
+await b.close();

@@ -69,7 +69,8 @@ async function boot(): Promise<void> {
     snd.start();
     if (e.pointerType === 'touch') inp.use('touch');
   }, { capture: true });
-  addEventListener('keydown', () => snd.start(), { once: true });
+  // iOS hanya memberi izin suara pada akhir sentuhan, bukan pada awalnya. Panggilan ulang tidak berbiaya.
+  for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => snd.start(), { capture: true, passive: true });
   if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) inp.use('touch');
   addEventListener('resize', () => eng.resize());
   document.addEventListener('visibilitychange', () => {
@@ -117,6 +118,11 @@ async function boot(): Promise<void> {
     planes: frustumPlanes,
   };
   (window as unknown as Record<string, unknown>).ready = true;
+}
+
+// Situs mandiri bisa dipasang ke layar utama dan dibuka tanpa internet.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !('__PAKET__' in window)) {
+  addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 
 boot().catch((e: Error) => {

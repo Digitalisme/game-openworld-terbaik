@@ -30,7 +30,8 @@ export class Sound {
   /** Harus dipanggil dari gerakan pengguna. */
   start(): void {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {});
+      // iOS memakai keadaan tambahan "interrupted" sesudah telepon atau berpindah aplikasi.
+      if (this.ctx.state !== 'running' && !document.hidden) void this.ctx.resume().catch(() => {});
       return;
     }
     try {
