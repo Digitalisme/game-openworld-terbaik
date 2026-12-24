@@ -21,6 +21,7 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -167,7 +168,10 @@ public final class Main extends Activity implements InputManager.InputDeviceList
     @Override
     protected void onDestroy() {
         getSystemService(InputManager.class).unregisterInputDeviceListener(this);
-        if (web != null) web.destroy();
+        if (web != null) {
+            ((ViewGroup) web.getParent()).removeView(web);
+            web.destroy();
+        }
         web = null;
         super.onDestroy();
     }
@@ -312,7 +316,7 @@ public final class Main extends Activity implements InputManager.InputDeviceList
         @Override
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
             // Sistem kehabisan memori: buka ulang dari simpanan terakhir, jangan biarkan aplikasinya mati.
-            recreate();
+            if (!isFinishing()) recreate();
             return true;
         }
     }

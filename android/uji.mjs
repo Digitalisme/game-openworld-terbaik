@@ -78,13 +78,12 @@ await tidur(1500);
 layar('1-judul');
 cek('layar penuh', await js('Math.abs(innerWidth * devicePixelRatio - screen.width * devicePixelRatio) < 3 && innerHeight >= screen.height - 2'), await js('`${innerWidth}x${innerHeight} dari ${screen.width}x${screen.height}`'));
 
-// Tombol stik dari sistem Android, sebelum dan sesudah stik virtual dipasang.
+// Mulai dari sini permainannya diputar terus, tanpa digambar, supaya masukan dibaca seperti saat dimainkan.
+await js('(setInterval(() => nusa.run(0.034), 34), true)');
 sh('input gamepad keyevent KEYCODE_BUTTON_A');
-await tidur(400);
-cek('tombol A membuka pilihan tokoh', await js("nusa.run(0.1).then(() => !!document.querySelector('.pilih'))"));
+cek('tombol A membuka pilihan tokoh', !!(await sampai(10, () => js("!!document.querySelector('.pilih')"))));
 sh('input keyevent KEYCODE_BACK');
-await tidur(600);
-cek('tombol kembali menutup pilihan', await js("nusa.run(0.1).then(() => !document.querySelector('.pilih') && !!document.querySelector('.judul'))"));
+cek('tombol kembali menutup pilihan', !!(await sampai(10, () => js("!document.querySelector('.pilih') && !!document.querySelector('.judul')"))));
 
 await js(`(async () => {
   nusa.menu.start({ v: 1, hero: 'sekar', pos: [-172, 0, 621, Math.PI], hour: 8, shrines: ['pesisir'], passed: [], towers: [], chests: [], campChests: [], camps: [], feathers: [], offered: 0, kepeng: 0, items: {}, fish: {}, hp: 100, hpMax: 100, staMax: 100, asah: 0, quests: {}, tracked: 'utama', horse: false, regions: ['Kampung Muara'], finale: false, play: 0, skill: 0, lessons: [], treasure: false, jid: 'uji', at: 1 }, true);
@@ -102,21 +101,21 @@ const kirim = (o) => u.stdin.write(`${JSON.stringify(o)}\n`);
 const gerak = (...events) => kirim({ id: 1, command: 'inject', events: [...events, 0, 0, 0] });
 kirim(daftar);
 await tidur(2500);
+const awal = await js('nusa.game.pos.toArray()');
 gerak(3, 1, -32768, 3, 2, 16000, 3, 9, 1023);
-await tidur(700);
+await sampai(10, () => js("navigator.getGamepads()[0]?.axes[1] < -0.5"));
 const pad = await js('(() => { const p = navigator.getGamepads()[0]; return p && { id: p.id, axes: p.axes, rt: p.buttons[7].value }; })()');
 console.log('stik terbaca:', JSON.stringify(pad));
 cek('sumbu stik terbaca', !!pad && /045e/.test(pad.id) && pad.axes[1] < -0.95 && pad.axes[2] > 0.4 && pad.rt > 0.95);
-const jarak = await js('(async () => { const a = nusa.game.pos.clone(); await nusa.run(2); return a.distanceTo(nusa.game.pos); })()');
-cek('stik menggerakkan tokoh', jarak > 3, `${jarak?.toFixed(1)} m`);
+const jarak = () => js(`Math.hypot(nusa.game.pos.x - ${awal[0]}, nusa.game.pos.z - ${awal[2]})`);
+cek('stik menggerakkan tokoh', !!(await sampai(15, async () => (await jarak()) > 3)), `${(await jarak()).toFixed(1)} m`);
 gerak(3, 1, 0, 3, 2, 0, 3, 9, 0);
 await tidur(300);
 await js('nusa.run(0.034, 0.034, true)');
 await tidur(800);
 layar('2-kampung');
 u.stdin.end();
-await sampai(8, () => js('navigator.getGamepads()[0] === null'));
-cek('stik dicabut menjeda permainan', await js('nusa.run(0.1).then(() => navigator.getGamepads()[0] === null && nusa.game.ui.open)'));
+cek('stik dicabut menjeda permainan', !!(await sampai(12, () => js('navigator.getGamepads()[0] === null && nusa.game.ui.open'))));
 
 cek('foto tersimpan', await js("nusaAndroid.foto('uji-foto.jpg', btoa('\\xff\\xd8\\xff\\xd9'))"));
 cek('foto ada di galeri', sh('ls "/sdcard/Pictures/Layang Nusa"').includes('uji-foto.jpg'));

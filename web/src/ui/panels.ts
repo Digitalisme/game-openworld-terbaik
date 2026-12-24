@@ -1,3 +1,4 @@
+import { aplikasi } from '../aplikasi';
 import type { Input } from '../game/input';
 import type { Sound } from '../audio';
 import { $, el, keycap } from './hud';
@@ -238,6 +239,7 @@ export class Panels {
     const rows: [string, string][] = this.inp.device === 'touch'
       ? [['Bergerak', 'Geser di sisi kiri layar. Dorong sampai tepi lingkaran untuk berlari kencang.'], ['Kamera', 'Geser di sisi kanan layar.'], ['Lompat dan terbang', 'Tombol panah. Tekan lagi di udara untuk membuka layangan.'], ['Menyerang', 'Tombol keris. Tahan setelah tebasan untuk serangan berputar.'], ['Menghindar', 'Tombol lingkar.'], ['Jurus', 'Tombol di atas keris. Tombol kecil di sebelahnya mengganti jurus.'], ['Memanjat', 'Dorong stik ke arah tebing atau dinding.'], ['Menyelam dan turun', 'Tombol selam yang muncul saat berenang atau memanjat.'], ['Makan dan tunggangan', 'Tombol mangga dan kuda di bagian atas.'], ['Peta dan jeda', 'Ketuk peta kecil, atau tombol jeda di sebelahnya.'], ['Mode foto', 'Buka jeda, lalu pilih Mode foto.']]
       : [[`Bergerak`, k('move')], ['Kamera', `${k('look')} dan ${k('lock')} untuk mengunci musuh`], ['Lari kencang', k('sprint')], ['Lompat dan terbang', `${k('jump')}, lalu ${k('jump')} lagi di udara`], ['Menyerang', `${k('attack')}, tahan untuk serangan berputar`], ['Menghindar', k('dodge')], ['Bicara, ambil, naik', k('interact')], ['Jurus', `${k('skill')}, ganti dengan ${k('skillNext')}`], ['Makan bekal', k('eat')], ['Panggil tunggangan', k('mount')], ['Menyelam dan turun', k('dive')], ['Memanjat', `Dorong ${k('move')} ke arah tebing`], ['Peta dan jeda', `${k('map')} dan ${k('pause')}`], ['Mode foto', k('photo')]];
+    if (aplikasi?.komputer) rows.push(['Layar penuh', '<span class="kunci">F11</span>, atau lewat Pengaturan']);
     return `<table class="tombol-tabel"><tbody>${rows.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>`;
   }
 }
