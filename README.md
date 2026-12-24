@@ -109,7 +109,7 @@ cd ../android && ./gradlew assembleRelease   # butuh Android SDK
 
 `desktop/` memakai Electron supaya mesin perambannya sama di Windows, macOS, dan Linux. `android/` adalah satu WebView tanpa izin internet yang juga membaca stik. Keduanya berbicara dengan game lewat `web/src/aplikasi.ts`.
 
-Untuk merilis versi baru: ganti `version` di `desktop/package.json`, tulis catatannya di `docs/rilis/<versi>.md`, lalu dorong tag `v<versi>`. GitHub Actions membangun semua paket, menjalankannya di Windows, macOS, Linux, dan emulator Android, dan baru menerbitkan rilisnya kalau semua lulus. APK-nya memakai kunci uji yang ikut di repo; untuk Play Store buat kunci sendiri.
+Untuk merilis versi baru: ganti `version` di `desktop/package.json`, tulis catatannya di `docs/rilis/<versi>.md`, lalu gabungkan ke `main`. GitHub Actions membangun semua paket, menjalankannya di Windows, macOS, Linux, dan emulator Android, dan menyiapkan rilisnya sebagai draf kalau semua lulus. Periksa drafnya di halaman Releases, lalu tekan **Publish release**. APK-nya memakai kunci uji yang ikut di repo; untuk Play Store buat kunci sendiri.
 
 ### Uji
 

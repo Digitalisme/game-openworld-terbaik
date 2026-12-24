@@ -1,10 +1,13 @@
 name: Rilis
 
-# Membangun semua aplikasi lalu menjalankannya di Windows, macOS, Linux, dan emulator Android.
-# Tag seperti v1.0.0 sekaligus menerbitkan hasilnya sebagai rilis GitHub, hanya bila semua uji lulus.
+# Membangun semua aplikasi, menjalankannya di Windows, macOS, Linux, dan emulator Android, lalu
+# menyiapkan rilis sebagai draf bila semua uji lulus. Drafnya diperiksa dan diterbitkan oleh manusia
+# di halaman Releases; tag versinya baru dibuat GitHub pada saat itu.
+# Berjalan saat catatan rilis di docs/rilis masuk ke main, atau ditekan sendiri dari tab Actions.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['docs/rilis/**']
   workflow_dispatch:
 
 permissions:
@@ -20,9 +23,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - name: Nomor versi sama dengan tag
-        if: github.ref_type == 'tag'
-        run: test "v$(node -p "require('./desktop/package.json').version")" = "$GITHUB_REF_NAME"
+      - name: Catatan rilis untuk versi ini sudah ada
+        run: test -f "docs/rilis/$(node -p "require('./desktop/package.json').version").md"
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -185,8 +187,8 @@ jobs:
             emulator.log
           retention-days: 7
 
-  terbitkan:
-    if: github.ref_type == 'tag'
+  draf:
+    if: github.ref == 'refs/heads/main'
     needs: [komputer, android]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -203,11 +205,17 @@ jobs:
         with:
           name: web
           path: web/dist
-      - name: Terbitkan
+      - name: Siapkan draf rilis
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v=$(node -p "require('./desktop/package.json').version")
           (cd web/dist && zip -qr "../../rilis/LayangNusa-$v-Web.zip" .)
           (cd rilis && sha256sum LayangNusa-* > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Layang Nusa $v" --notes-file "docs/rilis/$v.md" rilis/*
+          draf=$(gh release view "v$v" --json isDraft --jq .isDraft 2> /dev/null || echo belum)
+          case "$draf" in
+            false) echo "v$v sudah terbit. Naikkan version di desktop/package.json untuk rilis berikutnya."; exit 1 ;;
+            # Draf yang sudah ada diperbarui berkasnya saja, supaya suntingan catatanmu tidak hilang.
+            true) gh release edit "v$v" --draft --target "$GITHUB_SHA" && gh release upload "v$v" rilis/* --clobber ;;
+            *) gh release create "v$v" --draft --target "$GITHUB_SHA" --title "Layang Nusa $v" --notes-file "docs/rilis/$v.md" rilis/* ;;
+          esac
