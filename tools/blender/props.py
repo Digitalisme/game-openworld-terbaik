@@ -299,7 +299,8 @@ def bale(m, c):
     loft(m, [(4.6, 4.6, 0), (4.6, 4.6, 0.4), (4.4, 4.4, 0.4), (4.4, 4.4, 0.8)], C_STONE, S, 6)
     m.sheet([[(x, 0.8, z) for z in np.linspace(-4.4, 4.4, 9)] for x in np.linspace(-4.4, 4.4, 9)], C_WOOD, W)
     steps(m, 0, 4.4, 5.6, 0, 0.8, 2.6, 4, C_STONE2)
-    P = [(x, z) for x in (-3.7, 0, 3.7) for z in (-3.7, 0, 3.7) if x or z]
+    # Sisi depan memakai sepasang tiang pembingkai, supaya tangganya tidak berujung di tiang tengah.
+    P = [(x, z) for x in (-3.7, 0, 3.7) for z in (-3.7, 0, 3.7) if (x or z) and (x, z) != (0, 3.7)] + [(-1.75, 3.7), (1.75, 3.7)]
     posts(m, P, 0.8, 2.9, 0.13, C_RED * 0.8, sides=8)
     for x, z in P:
         m.lathe([(0.26, 0.8), (0.24, 1.05), (0.15, 1.15)], 8, C_STONE2, S, (x, 0, z))
