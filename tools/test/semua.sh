@@ -39,6 +39,7 @@ t_setelan
 t_awan 123
 t_awan 456
 t_beban
+t_bingkai
 t_retak hemat
 t_retak sedang
 t_retak tinggi

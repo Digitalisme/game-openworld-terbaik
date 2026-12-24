@@ -135,12 +135,29 @@ export class Input {
     this.hits.clear();
   }
 
+  /** Di dalam bingkai yang melarang stik, pemanggilannya melempar galat; anggap saja tidak ada stik. */
+  private pads(): (Gamepad | null)[] {
+    try {
+      return this.denied ? [] : [...(navigator.getGamepads?.() ?? [])];
+    } catch {
+      this.denied = true;
+      return [];
+    }
+  }
+  private denied = false;
+
   rumble(strong: number, weak: number, ms: number): void {
     if (!this.vibrate) return;
     if (this.device === 'pad') {
-      const p = navigator.getGamepads?.()[0] as unknown as { vibrationActuator?: { playEffect(t: string, o: object): Promise<unknown> } } | null;
+      const p = this.pads().find((q) => q?.connected) as unknown as { vibrationActuator?: { playEffect(t: string, o: object): Promise<unknown> } } | null;
       p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) })?.catch?.(() => {});
-    } else if (this.device === 'touch') navigator.vibrate?.(Math.min(60, ms * strong));
+    } else if (this.device === 'touch') {
+      try {
+        navigator.vibrate?.(Math.min(60, ms * strong));
+      } catch {
+        this.vibrate = false;
+      }
+    }
   }
 
   /** Panggil sekali per frame sebelum logika. */
@@ -162,7 +179,7 @@ export class Input {
     let dive = !!(k('ControlLeft') || k('KeyC'));
     this.drop = !!k('ControlLeft');
 
-    const pad = navigator.getGamepads ? [...navigator.getGamepads()].find((p) => p && p.connected && p.axes.length >= 2) : null;
+    const pad = this.pads().find((p) => p && p.connected && p.axes.length >= 2);
     if (pad) {
       const dz = (x: number, y: number) => {
         const m = Math.hypot(x, y);
