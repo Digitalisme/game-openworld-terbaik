@@ -482,7 +482,11 @@ export class Trials {
     g.hud.bars(true);
     g.hud.prompt(null);
     g.touch.show(false);
-    const away = g.pos.clone().sub(l).setY(0).normalize();
+    // Kamera keluar lewat celah tangga terdekat, supaya tidak pernah menembus pilar sanggar.
+    const turn = g.eng.layout.items.find((q) => q[0] === 'sanggar' && Math.hypot(q[1] - l.x, q[3] - l.z) < 4)?.[4] ?? 0;
+    const quarter = Math.PI / 2;
+    const gap = turn + Math.round((Math.atan2(g.pos.x - l.x, g.pos.z - l.z) - turn) / quarter) * quarter;
+    const away = V(Math.sin(gap), 0, Math.cos(gap));
     const side = V(-away.z, 0, away.x);
     g.cam.cine = { pos: l.clone().addScaledVector(away, 7.4).addScaledVector(side, 3.4).add(V(0, 0.1, 0)), look: l.clone().addScaledVector(away, 0.8).add(V(0, 0.9, 0)), k: 2.4 };
     await g.wait(0.9);

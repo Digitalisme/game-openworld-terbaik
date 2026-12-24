@@ -31,6 +31,7 @@ t_mancing
 t_misi mangga,kambing
 t_misi topeng
 t_misi naga,layang
+t_kamera
 t_bos
 t_akhir
 t_sentuh datar

@@ -107,9 +107,12 @@ export class FollowCamera {
     const t = performance.now() * 0.001;
     const jitter = new THREE.Vector3(Math.sin(t * 47) * s, Math.sin(t * 61 + 1) * s, Math.sin(t * 53 + 2) * s);
 
+    // Adegan berangkat dari tempat kamera sekarang. Diperiksa sebelum bobotnya naik, karena satu
+    // bingkai saja sudah melewati ambang ini.
+    const start = this.cineK < 0.02;
     this.cineK = damp(this.cineK, this.cine ? 1 : 0, 3.2, dt);
     if (this.cine) {
-      if (this.cineK < 0.02) {
+      if (start) {
         this.cinePos.copy(p);
         this.cineLook.copy(this.focus);
       }
