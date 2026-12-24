@@ -114,6 +114,7 @@ export class FollowCamera {
     }
     const k = this.cineK * this.cineK * (3 - 2 * this.cineK);
     this.cam.position.copy(p).lerp(this.cinePos, k).add(jitter);
+    if (k > 0.001) this.cam.position.y = Math.max(this.cam.position.y, core.height(this.cam.position.x, this.cam.position.z) + 0.5);
     const look = this.focus.clone();
     if (this.lock && mode === 'boss') look.lerp(new THREE.Vector3(this.lock.x, this.lock.y + 3, this.lock.z), 0.35);
     look.lerp(this.cineLook, k).add(jitter);

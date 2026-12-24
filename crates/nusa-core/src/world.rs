@@ -231,8 +231,11 @@ impl Sel<'_> {
         let (lo, hi) = self.w.pyr[lv][j * n + i];
         let size = (BASE << lv) as f32 * CELL;
         let (x, z) = (ORIGIN + i as f32 * size, ORIGIN + j as f32 * size);
-        let near = v3(self.cam.x.clamp(x, x + size), self.cam.y.clamp(lo, hi), self.cam.z.clamp(z, z + size));
-        let d2 = (near - self.cam).len2();
+        // Jarak mendatar ditambah tinggi kamera di atas tanah (cam.y), bukan jarak 3D. Selisih tinggi
+        // di dalam satu petak tebing bisa membuat dua tingkat yang terpaut dua level bersebelahan
+        // dan meninggalkan celah; metrik ini sama persis dengan yang dipakai shader medan.
+        let (dx, dz) = (self.cam.x.clamp(x, x + size) - self.cam.x, self.cam.z.clamp(z, z + size) - self.cam.z);
+        let d2 = dx * dx + dz * dz + self.cam.y * self.cam.y;
         let l = lv - self.base;
         let range = |l: usize| self.r0 * (1u32 << l) as f32;
         let top = lv == self.w.pyr.len() - 1;
@@ -277,4 +280,49 @@ pub fn box_visible(planes: &[f32], lo: V3, hi: V3) -> bool {
 }
 pub fn sphere_visible(planes: &[f32], c: V3, r: f32) -> bool {
     planes.chunks_exact(4).all(|p| p[0] * c.x + p[1] * c.y + p[2] * c.z + p[3] > -r)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Petak medan yang bersebelahan tidak boleh terpaut lebih dari satu tingkat detail,
+    /// karena morf vertex hanya bisa menjembatani satu tingkat. Lebih dari itu berarti celah.
+    #[test]
+    fn neighbouring_nodes_differ_by_at_most_one_level() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../web/public/world/world.bin");
+        let mut w = World::load(&std::fs::read(path).expect("world.bin")).expect("format dunia");
+        for (grid, r0) in [(16, 70.0), (16, 80.0), (32, 140.0), (32, 190.0)] {
+            let cell = if grid == 32 { 48.0 } else { 24.0 };
+            let n = (3072.0 / cell) as usize;
+            for k in 0..240 {
+                let a = k as f32 * 2.399;
+                let r = 95.0 * (k as f32).sqrt();
+                let cam = v3(a.cos() * r, [1.6, 12.0, 60.0, 240.0][k % 4], a.sin() * r);
+                let mut map = vec![-1i32; n * n];
+                for q in w.select(cam, &[], grid, r0, -999.0).chunks_exact(4) {
+                    let (i, j) = (((q[0] - ORIGIN) / cell).round() as usize, ((q[1] - ORIGIN) / cell).round() as usize);
+                    let m = (q[2] / cell).round() as usize;
+                    for y in j..j + m {
+                        for x in i..i + m {
+                            assert_eq!(map[y * n + x], -1, "petak tumpang tindih");
+                            map[y * n + x] = q[3] as i32;
+                        }
+                    }
+                }
+                for y in 0..n {
+                    for x in 0..n {
+                        let l = map[y * n + x];
+                        assert!(l >= 0, "petak bolong di {x},{y}");
+                        for (dx, dy) in [(1, 0), (0, 1)] {
+                            if x + dx < n && y + dy < n {
+                                let o = map[(y + dy) * n + x + dx];
+                                assert!((l - o).abs() <= 1, "tingkat {l} bertemu {o}: kisi {grid}, r0 {r0}, kamera {:?}", (cam.x, cam.y, cam.z));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

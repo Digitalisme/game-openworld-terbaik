@@ -6,14 +6,15 @@ const VERT = /* glsl */ `
 attribute vec4 aNode;
 uniform float uGrid;
 uniform float uR0;
+uniform float uAgl;
 varying vec3 vP;
 varying float vDist;
 void main(){
   vec2 g = position.xz;
   float lod = aNode.w;
   vec2 wp = aNode.xy + g * aNode.z;
-  float h0 = terrainH(wp);
-  float d = distance(cameraPosition, vec3(wp.x, h0, wp.y));
+  // Metrik yang sama dengan pemilih LOD di Rust, supaya sambungan antar tingkat selalu rapat.
+  float d = length(vec3(wp - cameraPosition.xz, uAgl));
   float r1 = uR0 * exp2(lod);
   float m = sat((d - r1 * 0.66) / (r1 * 0.28));
   vec2 odd = fract(g * uGrid * 0.5) * 2.0 / uGrid;
@@ -21,7 +22,7 @@ void main(){
   wp = aNode.xy + g * aNode.z;
   float h = terrainH(wp);
   vP = vec3(wp.x, h, wp.y);
-  vDist = d;
+  vDist = distance(cameraPosition, vP);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
 }`;
 
@@ -147,6 +148,9 @@ export class Terrain {
   private grid: number;
   private r0: number;
   tris = 0;
+  /** Tinggi kamera di atas tanah, dihaluskan supaya detail tidak berdenyut saat terbang. */
+  private agl = { value: 2 };
+  private last = new THREE.Vector3(0, -999, 0);
 
   constructor(core: Core, grid: number, range: number, detail: THREE.Texture, water: THREE.Texture) {
     this.grid = grid;
@@ -189,7 +193,7 @@ export class Terrain {
     const m = new THREE.ShaderMaterial({
       vertexShader: COMMON + VERT,
       fragmentShader: COMMON + SHADOW + GROUND + FRAG,
-      uniforms: shared({ uGrid: { value: grid }, uR0: { value: range } }),
+      uniforms: shared({ uGrid: { value: grid }, uR0: { value: range }, uAgl: this.agl }),
       defines: { ...DEFS },
     });
     this.mesh = new THREE.Mesh(g, m);
@@ -199,7 +203,10 @@ export class Terrain {
 
   update(core: Core, cam: THREE.PerspectiveCamera, planes: Float32Array, underwater: boolean): void {
     const p = cam.position;
-    const s = core.selectTerrain(p.x, p.y, p.z, planes, this.grid, this.r0, underwater ? -99 : -13);
+    const want = Math.abs(p.y - Math.max(0, core.height(p.x, p.z)));
+    this.agl.value = this.last.distanceTo(p) > 25 ? want : this.agl.value + (want - this.agl.value) * 0.06;
+    this.last.copy(p);
+    const s = core.selectTerrain(p.x, this.agl.value, p.z, planes, this.grid, this.r0, underwater ? -99 : -13);
     const n = Math.min(s.length / 4, 1400);
     (this.nodes.array as Float32Array).set(s.subarray(0, n * 4));
     this.nodes.clearUpdateRanges();

@@ -20,7 +20,7 @@ export interface Quality {
 }
 
 export const QUALITY: Record<string, Quality> = {
-  hemat: { name: 'Hemat', pixel: 1, samples: 0, shadow: 1024, cascades: [34], pcf: 4, grid: 16, range: 58, grass: [[12000, 0, 17, 0.034, 2]], vegDist: 0.42, vegDetail: 0.42, bloom: 3, rays: false, sharpen: true, sea: [70, 72], minScale: 0.5 },
+  hemat: { name: 'Hemat', pixel: 1, samples: 0, shadow: 1024, cascades: [34], pcf: 4, grid: 16, range: 70, grass: [[12000, 0, 17, 0.034, 2]], vegDist: 0.42, vegDetail: 0.42, bloom: 3, rays: false, sharpen: true, sea: [70, 72], minScale: 0.5 },
   sedang: { name: 'Sedang', pixel: 1.35, samples: 2, shadow: 1024, cascades: [24, 100], pcf: 4, grid: 16, range: 80, grass: [[18000, 0, 11, 0.024, 3], [20000, 11, 32, 0.048, 2]], vegDist: 0.62, vegDetail: 0.62, bloom: 4, rays: false, sharpen: true, sea: [90, 96], minScale: 0.55 },
   tinggi: { name: 'Tinggi', pixel: 1.75, samples: 4, shadow: 2048, cascades: [24, 120], pcf: 5, grid: 32, range: 140, grass: [[52000, 0, 14, 0.019, 4], [72000, 14, 48, 0.040, 3]], vegDist: 1, vegDetail: 0.9, bloom: 5, rays: true, sharpen: false, sea: [120, 128], minScale: 0.6 },
   ultra: { name: 'Ultra', pixel: 2, samples: 4, shadow: 4096, cascades: [28, 150], pcf: 9, grid: 32, range: 190, grass: [[90000, 0, 17, 0.017, 5], [150000, 17, 66, 0.036, 3]], vegDist: 1.25, vegDetail: 1.3, bloom: 6, rays: true, sharpen: false, sea: [150, 180], minScale: 0.7 },
