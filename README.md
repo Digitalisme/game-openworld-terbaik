@@ -6,7 +6,7 @@ Game petualangan dunia terbuka yang berjalan di peramban. Kamu anak pembuat laya
 
 ![Kepulauan Nusa saat matahari baru terbit: kampung, sawah teras, dan Gunung Kala](docs/media/nusa.webp)
 
-Dunianya disimulasikan dengan **Rust** (WebAssembly), digambar dengan **Three.js**, dan semua model serta animasinya dibuat dengan skrip **Blender**. Bisa dimainkan dengan **stik**, **layar sentuh**, atau keyboard dan mouse. Tidak ada aset unduhan: tekstur, model, animasi, peta, efek suara, dan musiknya dibuat oleh kode di repo ini.
+Dunianya disimulasikan dengan **Rust** (WebAssembly), digambar dengan **Three.js**, dan semua model serta animasinya dibuat dengan skrip **Blender**. Bisa dimainkan dengan **stik**, **layar sentuh**, atau keyboard dan mouse. Selain huruf, tidak ada aset unduhan: tekstur, model, animasi, peta, efek suara, dan musiknya dibuat oleh kode di repo ini.
 
 ## Mainkan
 
@@ -89,7 +89,7 @@ tools/build_assets.sh
 ```bash
 cargo test --release        # codec, 53 suara, dan sambungan tingkat detail medan
 cd web && npx vite          # biarkan menyala, lalu di terminal lain:
-node tools/test/t_misi.mjs /tmp/uji
+tools/test/semua.sh         # butuh Playwright; hasil dan gambarnya masuk /tmp/uji
 ```
 
 Skrip `tools/test/t_*.mjs` menggerakkan permainan sungguhan lewat Playwright: cerita dari judul sampai tamat, semua ujian dan misi, stik, layar sentuh, setiap kontrol di panel, simpanan antar perangkat, mode luring, bot yang menekan tombol acak, dan pencarian celah medan piksel demi piksel.
@@ -99,3 +99,7 @@ Skrip `tools/test/t_*.mjs` menggerakkan permainan sungguhan lewat Playwright: ce
 - Kualitas grafis dipilih otomatis dari perangkat dan resolusinya menyesuaikan saat berat. Kalau masih tersendat, turunkan di Pengaturan.
 - Semua pengujian dilakukan di Chromium tanpa GPU. Laju gambar di ponsel dan kartu grafis sungguhan belum pernah diukur.
 - Di situs mandiri, kemajuan tersimpan di peramban tempat kamu bermain. Saat dibuka sebagai artifact Claude, kemajuan ikut akunmu dan bisa dilanjutkan di perangkat lain.
+
+## Pustaka dan huruf
+
+Three.js (MIT), Plus Jakarta Sans dan Noto Sans Javanese (SIL Open Font License 1.1).
