@@ -5,6 +5,8 @@ import type { Input } from './input';
 const damp = (a: number, b: number, r: number, dt: number) => b + (a - b) * Math.exp(-r * dt);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
 /** Kamera orang ketiga: orbit, hindari tembok, kunci target, guncangan. */
 export class FollowCamera {
   yaw = 0;
@@ -26,6 +28,8 @@ export class FollowCamera {
   constructor(readonly cam: THREE.PerspectiveCamera) {}
 
   kick(a: number): void {
+    // Hormati pilihan "kurangi gerakan": tanpa guncangan dan tanpa tarikan lensa saat cepat.
+    if (calm.matches) return;
     this.shake = Math.min(1.4, this.shake + a);
   }
   snap(p: THREE.Vector3, yaw: number): void {
@@ -119,7 +123,7 @@ export class FollowCamera {
     if (this.lock && mode === 'boss') look.lerp(new THREE.Vector3(this.lock.x, this.lock.y + 3, this.lock.z), 0.35);
     look.lerp(this.cineLook, k).add(jitter);
     this.cam.lookAt(look);
-    const fast = Math.max(0, Math.min(1, (sp - 7) / 22));
+    const fast = calm.matches ? 0 : Math.max(0, Math.min(1, (sp - 7) / 22));
     this.fov = damp(this.fov, 55 + fast * 13 + (this.cam.aspect < 1.2 ? 14 : 0), 3, dt);
     if (Math.abs(this.cam.fov - this.fov) > 0.02) {
       this.cam.fov = this.fov;

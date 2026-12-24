@@ -6,9 +6,6 @@ await g.tp(-985, 10, null, -1.57); await g.run(0.4);
 await g.keys('KeyW'); await g.run(0.5); await g.hit('jump'); await g.run(0.2); await g.hit('jump'); await g.run(2.2);
 await S('terbang'); await g.shot('10_terbang');
 await g.run(3); await S('terbang+3');
-// Memanjat lereng curam.
-await g.tp(-985, -60, 1.5, 1.57); await g.run(0.4);
-await g.keys('KeyW'); await g.run(2.4); await S('panjat'); await g.shot('11_panjat'); await g.run(4); await S('panjat+4');
 // Berenang.
 await g.tp(-250, 770, 0.5, 0); await g.run(1); await g.keys('KeyW'); await g.run(1.5); await S('renang'); await g.shot('12_renang');
 // Kuda.

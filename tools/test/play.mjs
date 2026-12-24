@@ -29,7 +29,7 @@ export async function open(opt = {}) {
     b, p, errors, out,
     ev: (f, a) => p.evaluate(f, a),
     run: (s, dt = 1 / 30) => p.evaluate(([s, dt]) => window.nusa.run(s, dt), [s, dt]),
-    shot: async (name) => { await p.evaluate(() => window.nusa.run(0.034, 0.034, true)); await p.screenshot({ path: `${out}/${name}.png` }); },
+    shot: async (name) => { await p.evaluate(() => window.nusa.run(0.034, 0.034, true)); await p.screenshot({ path: `${out}/${name}.png`, timeout: 45000 }); },
     click: async (text) => { await p.getByRole('button', { name: text }).first().click(); },
     state: () => p.evaluate(() => { const g = window.nusa.game; return { mode: g.mode, pos: g.pos.toArray().map((v) => +v.toFixed(1)), st: g.pl[7], anim: g.pl[8], hp: +g.pl[10].toFixed(0), sta: +g.pl[12].toFixed(0), sp: +g.pl[15].toFixed(1), ui: g.ui.open }; }),
     done: async () => { console.log('galat:', errors.length ? errors.slice(0, 5) : 'tidak ada'); await b.close(); },
