@@ -91,7 +91,9 @@ void main(){
   if (al < 200.0) {
     vec3 fr = vP - cameraPosition;
     float s = dot(fr, aim) / al;
-    if (s < 0.94 && dz > smoothstep(0.30, 1.15, length(fr - aim * s)) + smoothstep(0.82, 0.94, s)) discard;
+    vec3 off = fr - aim * s;
+    // Yang jauh di bawah garis pandang, seperti batu di tanah, tidak menutupi apa-apa.
+    if (s < 0.94 && dz > smoothstep(0.30, 1.15, length(off)) + smoothstep(0.82, 0.94, s) + smoothstep(-0.45, -0.75, off.y)) discard;
   }
   #ifndef ROCK
   #ifdef A2C
