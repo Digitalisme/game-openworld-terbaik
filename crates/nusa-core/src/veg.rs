@@ -85,6 +85,10 @@ fn cell_of(x: f32, z: f32) -> usize {
 }
 
 impl Veg {
+    pub fn empty() -> Veg {
+        Veg { list: vec![], start: vec![0; CN * CN + 1], bounds: vec![(0.0, 0.0); CN * CN], out: vec![], ranges: vec![0; KINDS * 6], bins: vec![vec![]; KINDS * 3] }
+    }
+
     pub fn build(w: &World, clear: &[f32]) -> Veg {
         let mut ban = vec![false; M * M];
         for c in clear.chunks_exact(3) {
@@ -304,7 +308,8 @@ impl Veg {
                 let (x, z) = (-HALF + ci as f32 * CHUNK, -HALF + cj as f32 * CHUNK);
                 let (lo, hi) = self.bounds[c];
                 let q = v3(cam.x.clamp(x, x + CHUNK), cam.y.clamp(lo, hi + 12.0), cam.z.clamp(z, z + CHUNK));
-                if (q - cam).len2() > max_d * max_d || !box_visible(planes, v3(x - 6.0, lo - 1.0, z - 6.0), v3(x + CHUNK + 6.0, hi + 24.0, z + CHUNK + 6.0)) {
+                let near = (q - cam).len2();
+                if near > max_d * max_d || near > 40.0 * 40.0 && !box_visible(planes, v3(x - 6.0, lo - 1.0, z - 6.0), v3(x + CHUNK + 6.0, hi + 24.0, z + CHUNK + 6.0)) {
                     continue;
                 }
                 for i in &self.list[a..b] {
