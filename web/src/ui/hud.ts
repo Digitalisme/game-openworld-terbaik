@@ -14,7 +14,8 @@ export function glyph(inp: Input, a: Action | 'move' | 'look' | 'sprint' | 'dive
   const kb: Record<string, string> = { jump: 'Spasi', attack: 'Klik kiri', dodge: 'C', interact: 'E', skill: 'Q', skillNext: 'R', lock: 'Tab', mount: 'H', map: 'M', pause: 'Esc', eat: 'X', photo: 'P', move: 'WASD', look: 'Mouse', sprint: 'Shift', dive: 'Ctrl', ok: 'Enter', back: 'Esc' };
   const x: Record<string, string> = { jump: 'A', attack: 'X', dodge: 'B', interact: 'Y', skill: 'RB', skillNext: '▶', lock: 'R3', mount: 'LB', map: 'View', pause: 'Menu', eat: '▲', photo: '▼', move: 'Stik kiri', look: 'Stik kanan', sprint: 'RT', dive: 'LT', ok: 'A', back: 'B' };
   const p: Record<string, string> = { ...x, jump: '✕', attack: '□', dodge: '○', interact: '△', skill: 'R1', lock: 'R3', mount: 'L1', map: 'Create', pause: 'Options', sprint: 'R2', dive: 'L2', ok: '✕', back: '○' };
-  return (inp.device === 'pad' ? (inp.padKind === 'ps' ? p : x) : kb)[a] ?? '';
+  const n: Record<string, string> = { ...x, jump: 'B', attack: 'Y', dodge: 'A', interact: 'X', skill: 'R', mount: 'L', map: '−', pause: '+', sprint: 'ZR', dive: 'ZL', ok: 'B', back: 'A' };
+  return (inp.device === 'pad' ? { ps: p, ns: n, xbox: x }[inp.padKind] : kb)[a] ?? '';
 }
 export const keycap = (inp: Input, a: Parameters<typeof glyph>[1]): string => `<span class="kunci${inp.device === 'pad' && glyph(inp, a).length < 2 ? ' pad' : ''}">${glyph(inp, a)}</span>`;
 

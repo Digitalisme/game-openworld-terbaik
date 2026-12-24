@@ -25,7 +25,7 @@ export class Input {
   sens = 1;
   invertY = false;
   vibrate = true;
-  padKind: 'xbox' | 'ps' = 'xbox';
+  padKind: 'xbox' | 'ps' | 'ns' = 'xbox';
   onDevice: (d: Device) => void = () => {};
   /** Diisi kontrol sentuh. */
   touch = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, jump: false, attack: false, dive: false };
@@ -94,8 +94,14 @@ export class Input {
     addEventListener('wheel', (e) => (this.zoom += Math.sign(e.deltaY)), { passive: true });
     addEventListener('gamepadconnected', (e) => {
       const id = (e as GamepadEvent).gamepad.id;
-      this.padKind = /054c|dualsense|dualshock|playstation/i.test(id) ? 'ps' : 'xbox';
+      this.padKind = /054c|dualsense|dualshock|playstation/i.test(id) ? 'ps' : /057e|nintendo|pro controller|joy-con/i.test(id) ? 'ns' : 'xbox';
       this.use('pad');
+    });
+    // Stik terputus atau kehabisan baterai: jeda dulu, jangan biarkan tokoh diam di tengah pertarungan.
+    addEventListener('gamepaddisconnected', () => {
+      if (this.device !== 'pad') return;
+      if (!this.menu) this.hits.add('pause');
+      this.use(matchMedia('(pointer: coarse)').matches ? 'touch' : 'kb');
     });
   }
 

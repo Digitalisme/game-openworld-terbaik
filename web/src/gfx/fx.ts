@@ -217,6 +217,88 @@ export class Plume {
   }
 }
 
+/**
+ * Layangan di langit kampung, seluruhnya di GPU: kain, ekor, dan benang ke penerbangnya.
+ * `up` adalah bagian yang sudah naik (0..1); layangan berikutnya terangkat dari tanah saat nilainya bertambah.
+ */
+export class KiteSky {
+  readonly mesh: THREE.Mesh;
+  readonly up = { value: 0 };
+  constructor(x: number, y: number, z: number, n: number) {
+    const pos: number[] = [];
+    const kind: number[] = [];
+    const idx: number[] = [];
+    // Kain: belah ketupat dengan tulang tengah sedikit terangkat.
+    for (const [a, b, c] of [[0, 0.62, 0], [0.50, 0.16, -0.05], [0, -0.70, 0], [-0.50, 0.16, -0.05], [0, 0.16, 0.07]]) {
+      pos.push(a, b, c);
+      kind.push(0, 0);
+    }
+    idx.push(0, 4, 1, 1, 4, 2, 2, 4, 3, 3, 4, 0);
+    // Ekor lalu benang: pita berpasangan, letaknya dihitung di shader.
+    for (const [k, seg] of [[1, 9], [2, 10]]) {
+      const o = pos.length / 3;
+      for (let i = 0; i <= seg; i++) {
+        pos.push(-1, 0, 0, 1, 0, 0);
+        kind.push(k, i / seg, k, i / seg);
+        if (i < seg) idx.push(o + i * 2, o + i * 2 + 1, o + i * 2 + 2, o + i * 2 + 1, o + i * 2 + 3, o + i * 2 + 2);
+      }
+    }
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aK', new THREE.Float32BufferAttribute(kind, 2));
+    g.setIndex(idx);
+    const s = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) s.set([Math.random(), Math.random(), Math.random(), (i + 0.5) / n], i * 4);
+    g.setAttribute('aS', new THREE.InstancedBufferAttribute(s, 4));
+    g.instanceCount = n;
+    const m = new THREE.ShaderMaterial({
+      uniforms: shared({ uO: { value: new THREE.Vector3(x, y, z) }, uUp: this.up }), defines: { ...DEFS }, side: THREE.DoubleSide,
+      vertexShader: COMMON + /* glsl */ `
+        attribute vec4 aS; attribute vec2 aK; uniform vec3 uO; uniform float uUp;
+        varying vec3 vP; varying vec3 vN; varying vec2 vQ; varying float vK; varying float vH;
+        void main(){
+          float on = clamp((uUp - aS.w) * 22.0, 0.0, 1.0); on *= on * (3.0 - 2.0 * on);
+          float a = aS.x * 6.2832, r = mix(14.0, 170.0, sqrt(aS.y));
+          vec3 g = uO + vec3(cos(a) * r, 0.0, sin(a) * r); g.y = max(terrainH(g.xz), 0.0) + 1.3;
+          float h = mix(26.0, 118.0, fract(aS.z * 7.13)) * on, sw = uTime * (0.32 + 0.3 * aS.z) + aS.x * 40.0;
+          vec3 w = normalize(vec3(uWind.x, 0.0, uWind.y));
+          vec3 c = g + w * h * 0.7 + vec3(0.0, h, 0.0) + vec3(sin(sw) * 3.4 + sin(sw * 2.3) * 1.3, sin(sw * 1.7) * 2.2, cos(sw * 0.8) * 3.4) * on;
+          vec3 line = normalize(g - c + vec3(0.0, -0.01, 0.0));
+          vec3 n = normalize(mix(line, -w, 0.4)), u = normalize(vec3(0.0, 1.0, 0.0) - n * n.y), t = cross(u, n);
+          float ro = sin(sw * 1.4) * 0.28; vec3 u2 = u * cos(ro) + t * sin(ro); t = t * cos(ro) - u * sin(ro); u = u2;
+          float s = mix(2.5, 4.9, aS.z) * step(0.004, on);
+          vN = n; vQ = position.xy; vK = aK.x; vH = floor(fract(aS.z * 31.7 + aS.x) * 6.0);
+          if (aK.x < 0.5) vP = c + (t * position.x + u * position.y + n * position.z) * s;
+          else if (aK.x < 1.5) {
+            float k = aK.y, wv = uTime * 4.6 + aS.x * 30.0;
+            vP = c - u * s * (0.68 + k * 2.3) + w * k * k * s * 1.3 + t * (sin(k * 8.0 - wv) * 0.22 * k * s + position.x * s * 0.05 * (1.0 - 0.4 * k));
+          } else {
+            float k = aK.y; vec3 p = mix(c + n * 0.05, g, k); p.y -= sin(k * 3.1416) * h * 0.06;
+            // Benang hanya tampak dari dekat; dari jauh ia memang tidak kelihatan.
+            float d = distance(p, cameraPosition); vP = p + normalize(cross(p - cameraPosition, line)) * position.x * max(0.006, d * 0.0004) * smoothstep(70.0, 22.0, d) * step(0.004, on);
+          }
+          gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+        }`,
+      fragmentShader: COMMON + /* glsl */ `
+        varying vec3 vP; varying vec3 vN; varying vec2 vQ; varying float vK; varying float vH;
+        void main(){
+          // Enam padanan warna kertas minyak.
+          vec3 a = vH < 0.5 ? vec3(0.62, 0.035, 0.022) : vH < 1.5 ? vec3(0.80, 0.46, 0.07) : vH < 2.5 ? vec3(0.035, 0.16, 0.42) : vH < 3.5 ? vec3(0.75, 0.62, 0.42) : vH < 4.5 ? vec3(0.05, 0.30, 0.12) : vec3(0.42, 0.05, 0.28);
+          vec3 b = vH < 2.5 ? vec3(0.80, 0.70, 0.52) : vH < 3.5 ? vec3(0.60, 0.05, 0.03) : vec3(0.82, 0.50, 0.10);
+          vec3 c = vK > 1.5 ? vec3(0.55, 0.52, 0.46) : vK > 0.5 ? mix(a, b, step(0.0, vQ.x)) : (vQ.y > 0.16 - abs(vQ.x) * 0.02 ? a : b);
+          if (vK < 0.5 && (abs(vQ.x) < 0.018 || abs(vQ.y - 0.16) < 0.016)) c *= 0.35;
+          // Kertas tipis: cahaya menembus dari belakang.
+          float d = dot(normalize(vN), uSunDir);
+          vec3 l = uAmbSky * 0.95 + uSunCol * (0.30 + 0.60 * abs(d));
+          c = c * l + c * vec3(1.5, 1.0, 0.55) * uNight * (vK < 0.5 ? 0.55 : 0.08);
+          gl_FragColor = vec4(applyFog(c, vP, cameraPosition), 1.0);
+        }`,
+    });
+    this.mesh = new THREE.Mesh(g, m);
+    this.mesh.frustumCulled = false;
+  }
+}
+
 export class Beam {
   readonly mesh: THREE.Mesh;
   readonly k = { value: 0 };

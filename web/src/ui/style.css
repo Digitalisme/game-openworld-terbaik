@@ -208,7 +208,7 @@ body.sentuh .petunjuk { bottom: auto; top: 58%; max-width: 44vw; font-size: 16px
 .peta:active { cursor: grabbing; }
 .peta .kanvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; width: 1024px; height: 1024px; }
 .peta .kanvas img { width: 1024px; height: 1024px; display: block; pointer-events: none; }
-.pin { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; background: none; border: 0; padding: 0; display: grid; place-items: center; color: var(--kertas); }
+.pin { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; background: none; border: 0; padding: 0; display: grid; place-items: center; color: var(--kertas); }
 .pin i { width: 25px; height: 25px; display: grid; place-items: center; background: var(--tinta); border: 2px solid var(--kertas); transform: rotate(45deg); }
 .pin i svg { transform: rotate(-45deg); }
 .pin.nyala i { background: var(--emas); color: var(--tinta); }

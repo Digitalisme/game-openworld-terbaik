@@ -245,7 +245,8 @@ export class Game {
       let [x, z] = n.abs ? n.at : [layout.village[0] + n.at[0], layout.village[1] + n.at[1]];
       if (n.id === 'umar') [x, z] = [pier[1] + 0.9, pier[3] + 14];
       if (n.id === 'sari') x = layout.village[0] - 13.2;
-      const y = c.x.floor_y(x, Math.max(c.height(x, z), 0) + 1.6, z);
+      // Mulai rendah: dari terlalu tinggi, pijakan yang ditemukan adalah atap lapak, bukan lantainya.
+      const y = c.x.floor_y(x, Math.max(c.height(x, z), 0) + 0.6, z);
       const id = c.x.spawn(KIND.WARGA, x, y, z, n.yaw, 0, 0);
       c.x.set_roam(id, n.roam ?? 0);
       this.npc.set(n.id, id);
@@ -303,6 +304,7 @@ export class Game {
     this.trials.reset();
     this.hour = s.hour;
     this.eclipse = this.eclipseWant = 0;
+    this.eng.kites.up.value = s.finale ? 1 : 0.03 + s.shrines.length * 0.05;
     this.stats();
     c.set_stats(s.hp > 0 ? s.hp : s.hpMax, s.hpMax, s.staMax, -1, -1, -1);
     c.refill();
@@ -1508,6 +1510,10 @@ export class Game {
     this.eng.rain.set(Math.max(0, (s - 0.22) * 1.25));
     U.uPlayer.value.copy(this.pos);
     this.eng.plume.amount.value = this.lit('kawah') ? 0.25 : 1;
+    // Langit kampung makin ramai layangan setiap kali lentera menyala; setelah tamat ratusan naik bersama.
+    const kites = (this.mode === 'judul' || this.mode === 'pilih' ? 0.3 : this.save.finale ? 1 : 0.03 + lit * 0.05) * Math.min(1, Math.max(0, 1 - (s - 0.35) * 2.6));
+    const K = this.eng.kites.up;
+    K.value = this.mode === 'judul' ? kites : K.value + Math.max(-0.05 * dt, Math.min(0.022 * dt, kites - K.value));
   }
   private music(dt: number): void {
     let foe = false;
