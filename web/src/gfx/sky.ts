@@ -172,9 +172,10 @@ export function setSky(sky: Sky, hour: number, storm: number, eclipse: number): 
     // Gerhana: dunia merah tembaga gelap.
     if (eclipse > 0) {
       const m = r * 0.35 + gg * 0.4 + b * 0.25;
-      r = mix(r, m * 0.62, eclipse);
-      gg = mix(gg, m * 0.20, eclipse);
-      b = mix(b, m * 0.17, eclipse);
+      const lift = key === 'zen' || key === 'hor' ? 0.55 : 1;
+      r = mix(r, m * 1.05 * lift, eclipse);
+      gg = mix(gg, m * 0.42 * lift, eclipse);
+      b = mix(b, m * 0.36 * lift, eclipse);
     }
     u.value.setRGB(r, gg, b);
   };
@@ -195,7 +196,7 @@ export function setSky(sky: Sky, hour: number, storm: number, eclipse: number): 
   } else {
     key.copy(U.uSunTrue.value);
     U.uSunCol.value.multiplyScalar(Math.min(1, Math.max(0, (e + 0.02) / 0.06)));
-    U.uSunAng.value = eclipse > 0.5 ? 0.8 : ((hour - 6) / 12) * 2;
+    U.uSunAng.value = eclipse > 0.3 ? 1.0 : ((hour - 6) / 12) * 2;
   }
   if (key.y < 0.06) {
     key.y = 0.06;

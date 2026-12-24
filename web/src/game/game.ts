@@ -644,7 +644,7 @@ export class Game {
     this.eng.parts.emit(n, { p: p.clone().setY(p.y + 0.12), v: [0, 0.7, 0], spread: 1.1 + n * 0.09, size: 0.18, grow: 0.85, life: 0.75, color: c, shape: 2, drag: 2.6, alpha: 0.34 });
   }
   boom(p: THREE.Vector3, s: number): void {
-    this.eng.parts.emit(16 * s, { p, v: [0, 1.5, 0], spread: 4.4 * s, size: 0.42 * s, grow: 0.6, life: 0.42, color: [4, 1.7, 0.4], color2: [1.4, 0.16, 0.02], add: 1, drag: 3.2 });
+    this.eng.parts.emit(16 * s, { p, v: [0, 1.5, 0], spread: 4.4 * s, size: 0.34 * s, grow: 0.5, life: 0.42, color: [1.3, 0.48, 0.10], color2: [0.6, 0.06, 0.01], add: 1, drag: 3.2 });
     this.eng.parts.emit(9 * s, { p, v: [0, 1.8, 0], spread: 1.6 * s, size: 0.5 * s, grow: 1.1, life: 1.3, color: [0.12, 0.10, 0.10], shape: 2, drag: 1.5, alpha: 0.5 });
     if (p.distanceTo(this.pos) < 16) this.cam.kick(0.3 * s);
   }
@@ -938,22 +938,22 @@ export class Game {
       const [k, x, y, z, vx, vy, vz, t, life, r] = d!.subarray(i * 10, i * 10 + 10);
       const p = V(x, y, z);
       if (k === 0) {
-        this.eng.parts.emit(2, { p, jitter: 0.12, v: [-vx * 0.05, 0.3 - vy * 0.05, -vz * 0.05], spread: 0.5, size: 0.40, grow: -0.6, life: 0.34, color: [4.5, 1.9, 0.5], color2: [1.6, 0.2, 0.02], add: 1 });
+        this.eng.parts.emit(2, { p, jitter: 0.12, v: [-vx * 0.05, 0.3 - vy * 0.05, -vz * 0.05], spread: 0.5, size: 0.40, grow: -0.6, life: 0.34, color: [1.5, 0.58, 0.14], color2: [0.7, 0.08, 0.01], add: 1 });
         this.eng.lamps.push({ p, r: 9, c: FIRE, k: 1 });
       } else if (k === 1) {
-        this.eng.parts.emit(7, { p, jitter: 0.95, v: [vx * 0.1, 0.5, vz * 0.1], spread: 0.9, size: 0.44, grow: -0.5, life: 0.36, color: [4.5, 1.6, 0.35], color2: [1.5, 0.15, 0.02], add: 1 });
-        this.eng.flash.add(0, p, Math.atan2(vx, vz), 0.15, 1.15, 0xff7a2a, 0.09);
+        this.eng.parts.emit(7, { p, jitter: 0.95, v: [vx * 0.1, 0.5, vz * 0.1], spread: 0.9, size: 0.44, grow: -0.5, life: 0.36, color: [1.15, 0.38, 0.08], color2: [0.6, 0.06, 0.01], add: 1 });
+        this.eng.flash.add(0, p, Math.atan2(vx, vz), 0.15, 1.15, 0xb8501c, 0.09);
         this.eng.lamps.push({ p, r: 13, c: FIRE, k: 1.5 });
       } else if (k === 2) {
         const key = `${x.toFixed(1)},${z.toFixed(1)}`;
         now.add(key);
         if (!this.shotSeen.has(key)) this.eng.flash.add(2, p.setY(y + 0.18), 0, 0, r, 0xff4a1e, life);
         const left = life - t;
-        if (left < 0.6) this.eng.parts.emit(3, { p: V(x, y + left * 46, z), jitter: 0.4, v: [0, 6, 0], spread: 0.8, size: 0.8, grow: -0.9, life: 0.4, color: [4.5, 1.7, 0.4], color2: [1.5, 0.15, 0.02], add: 1 });
+        if (left < 0.6) this.eng.parts.emit(3, { p: V(x, y + left * 46, z), jitter: 0.4, v: [0, 6, 0], spread: 0.8, size: 0.55, grow: -0.6, life: 0.32, color: [1.2, 0.42, 0.09], color2: [0.6, 0.06, 0.01], add: 1 });
       } else if (t > 0) {
         for (let q = 0; q < 9; q++) {
           const a = Math.random() * 6.28;
-          this.eng.parts.emit(1, { p: V(x + Math.cos(a) * r, y + 0.2, z + Math.sin(a) * r), v: [0, 2.6, 0], spread: 0.4, size: 0.42, life: 0.3, color: [3.6, 1.2, 0.3], add: 1 });
+          this.eng.parts.emit(1, { p: V(x + Math.cos(a) * r, y + 0.2, z + Math.sin(a) * r), v: [0, 2.6, 0], spread: 0.4, size: 0.34, life: 0.3, color: [1.1, 0.36, 0.08], add: 1 });
         }
         const key = `c${x.toFixed(1)}${z.toFixed(1)}${Math.round((t - (r - 1) / 13) * 10)}`;
         now.add(key);
@@ -976,7 +976,7 @@ export class Game {
       const camp = l.w === 11 && l.y - this.core.height(l.x, l.z) < 1.5;
       if (!camp && l.w === 11) continue;
       if (Math.random() < dt * (camp ? 34 : 20)) {
-        this.eng.parts.emit(1, { p: V(l.x, l.y - (camp ? 0.55 : 0.15), l.z), jitter: camp ? 0.30 : 0.07, v: [0, camp ? 1.8 : 1.2, 0], spread: 0.22, size: camp ? 0.42 : 0.23, grow: -0.3, life: 0.55, color: [3.6, 1.6, 0.4], color2: [1.7, 0.25, 0.03], add: 1 });
+        this.eng.parts.emit(1, { p: V(l.x, l.y - (camp ? 0.55 : 0.15), l.z), jitter: camp ? 0.30 : 0.07, v: [0, camp ? 1.8 : 1.2, 0], spread: 0.22, size: camp ? 0.42 : 0.23, grow: -0.3, life: 0.55, color: [1.9, 0.78, 0.18], color2: [0.9, 0.12, 0.01], add: 1 });
         if (camp && Math.random() < 0.18) this.eng.parts.emit(1, { p: V(l.x, l.y + 0.8, l.z), v: [0.3, 1.7, 0.1], spread: 0.2, size: 0.4, grow: 0.6, life: 2.4, color: [0.22, 0.21, 0.21], shape: 2, alpha: 0.32 });
       }
       if (camp) this.snd.bed('api', d < 16 ? 0.16 * (1 - d / 16) : 0);
@@ -1496,7 +1496,12 @@ export class Game {
       nx /= k;
       ny /= k;
     }
-    return { x: (nx * 0.5 + 0.5) * w, y: (-ny * 0.5 + 0.5) * h, off, ang: Math.atan2(-nx, -ny) };
+    const x = (nx * 0.5 + 0.5) * w;
+    let y = (-ny * 0.5 + 0.5) * h;
+    // Jangan menimpa HUD di pojok kiri atas dan kanan bawah.
+    if (off && x < 330 && y < 200) y = 206;
+    if (off && x > w - 240 && y > h - 170) y = h - 178;
+    return { x, y, off, ang: Math.atan2(-nx, -ny) };
   }
 
   private hudUpdate(dt: number): void {
@@ -1660,8 +1665,36 @@ export class Game {
     }
   }
 
+  /** Dua tokoh berdampingan di layar pemilihan. */
+  private pair: { h: string; hero: Hero; x: number }[] = [];
+  setHeroPair(x: number, y: number, z: number): void {
+    this.clearPair();
+    this.hero.group.visible = false;
+    (['raka', 'sekar'] as const).forEach((h, i) => {
+      const hero = new Hero(this.eng.tpl.get(h)!, this.eng.items, this.eng.sh);
+      hero.pose();
+      this.eng.scene.add(hero.group);
+      const px = x + (i ? 0.62 : -0.62);
+      this.pair.push({ h, hero, x: px });
+      hero.group.position.set(px, y, z);
+    });
+    this.pickPair('raka');
+  }
+  pickPair(h: string): void {
+    for (const p of this.pair) p.hero.actor.play(p.h === h ? 'wave' : 'idle', 0.25, 1, p.h === h && p.hero.actor.current !== 'wave');
+  }
+  clearPair(): void {
+    for (const p of this.pair) {
+      p.hero.group.removeFromParent();
+      p.hero.actor.dispose();
+    }
+    this.pair = [];
+    this.hero.group.visible = true;
+  }
+
   frame(dt: number): void {
     this.tickWaits(dt);
+    for (const p of this.pair) p.hero.actor.update(dt);
     this.inp.poll(dt);
     if (this.ui.open) this.ui.update();
     this.update(dt);
@@ -1669,4 +1702,4 @@ export class Game {
     this.eng.render(dt, this.pos, this.hour, this.eclipseWant > 0 ? 0 : this.storm, this.eclipse);
   }
 }
-const FIRE = new THREE.Color(3.4, 1.2, 0.25);
+const FIRE = new THREE.Color(2.4, 0.85, 0.18);

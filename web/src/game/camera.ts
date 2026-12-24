@@ -14,6 +14,7 @@ export class FollowCamera {
   private focus = new THREE.Vector3();
   private shake = 0;
   private idle = 0;
+  private lift = 0;
   fov = 55;
   lock: THREE.Vector3 | null = null;
   /** Kamera sinematik mengambil alih bila diisi. */
@@ -66,9 +67,24 @@ export class FollowCamera {
     this.focus.y = damp(this.focus.y, target.y + h, mode === 'walk' ? 9 : 13, dt);
     if (this.focus.distanceTo(target) > 14) this.focus.set(target.x, target.y + h, target.z);
 
-    const cp = Math.cos(this.pitch);
-    const dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
     const want = this.dist * base + Math.min(1.4, sp * 0.05);
+    // Tanah menanjak di belakang: angkat kamera, jangan rapatkan ke punggung pemain.
+    const slope = (l: number) => {
+      const a = Math.min(1.4, this.pitch + l);
+      for (const k of [0.45, 0.75, 1]) {
+        const d = want * k;
+        const x = this.focus.x + Math.sin(this.yaw) * Math.cos(a) * d;
+        const z = this.focus.z + Math.cos(this.yaw) * Math.cos(a) * d;
+        if (this.focus.y + Math.sin(a) * d < core.height(x, z) + 0.55) return false;
+      }
+      return true;
+    };
+    let need = 0;
+    while (need < 0.9 && !slope(need)) need += 0.1;
+    this.lift = damp(this.lift, need, need > this.lift ? 9 : 2.5, dt);
+    const pitch = Math.min(1.4, this.pitch + this.lift);
+    const cp = Math.cos(pitch);
+    const dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(pitch), Math.cos(this.yaw) * cp);
     // Dorong kamera ke depan bila ada tembok atau tanah di belakang.
     let lim = want;
     for (const [a, b] of [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.2]]) {
@@ -79,7 +95,7 @@ export class FollowCamera {
     }
     this.cur = lim < this.cur ? damp(this.cur, lim, 26, dt) : damp(this.cur, lim, 4, dt);
     const p = this.focus.clone().addScaledVector(dir, this.cur);
-    const ground = core.height(p.x, p.z) + 0.32;
+    const ground = core.height(p.x, p.z) + 0.45;
     if (p.y < ground) p.y = ground;
 
     this.shake = Math.max(0, this.shake - dt * 2.6);

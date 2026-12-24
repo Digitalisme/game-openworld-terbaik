@@ -51,8 +51,9 @@ export class Hero {
     socket(this.actor, 'hand.R'.replace('.', ''), this.hand, new THREE.Vector3(-0.535, 0.835, 0.03), new THREE.Euler(1.35, 0, 0));
     this.hip = new THREE.Group();
     this.hip.add(mesh('sarung'), mesh('pedang'));
-    socket(this.actor, 'hips', this.hip, new THREE.Vector3(0.165, 0.90, 0.02), new THREE.Euler(Math.PI - 0.55, 0, 0.12), 0.92);
+    socket(this.actor, 'hips', this.hip, new THREE.Vector3(0.175, 0.90, 0.05), new THREE.Euler(-2.25, 0, 0.10), 0.62);
     (this.hip.children[1] as THREE.Mesh).scale.setScalar(0.98);
+    this.hand.visible = this.hip.visible = this.back.visible = false;
     this.group.add(this.actor.root, this.kite);
   }
 
@@ -105,6 +106,11 @@ export class Hero {
     this.hip.children[1].visible = !inHand;
     this.actor.update(dt);
     if (inHand) this.blade.set(0, 0.7, 0).applyMatrix4(this.hand.matrixWorld);
+  }
+  /** Tampilkan perlengkapan tanpa simulasi (layar pemilihan). */
+  pose(): void {
+    this.hip.visible = this.back.visible = true;
+    this.hand.visible = false;
   }
   /** Titik di tengah badan untuk efek. */
   center(out: THREE.Vector3): THREE.Vector3 {

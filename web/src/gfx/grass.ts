@@ -41,7 +41,7 @@ void main(){
   if (y < 0.55) return;
 
   float fade = smoothstep(uR, uR * 0.62, d) * smoothstep(uIn * 0.72, uIn + 0.01, d);
-  float tall = mix(0.34 + 0.26 * n2.b, 0.82 + 0.4 * n2.b, reg.g);
+  float tall = mix(0.34 + 0.26 * n2.b, 0.60 + 0.34 * n2.b, reg.g);
   tall = mix(tall, 0.30, reg.r * 0.4);
   tall = mix(tall, kind < 0.33 ? 0.24 : (kind < 0.72 ? 0.58 : 0.72), paddy);
   float h = tall * (0.62 + 0.76 * aSeed.w) * fade;
@@ -59,6 +59,8 @@ void main(){
   float push = smoothstep(1.15, 0.15, ad) * smoothstep(1.4, 0.0, abs(uPlayer.y - y));
   bend += away / max(ad, 0.05) * push * 1.5;
   h *= 1.0 - push * 0.42;
+  // Rebahkan rumput tepat di depan lensa supaya pandangan tidak tertutup.
+  h *= mix(0.12, 1.0, smoothstep(0.7, 3.0, distance(cameraPosition, vec3(p.x, y + 0.3, p.y))));
   float k = t * t;
   vec3 P = vec3(p.x, y - 0.03, p.y);
   P.xz += side * position.x * w + bend * k * h * 0.72;

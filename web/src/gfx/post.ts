@@ -9,7 +9,7 @@ vec3 s(vec2 o){ return min(texture2D(t, vUv + o * px).rgb, vec3(24.0)); }
 void main(){
   vec3 c = s(vec2(0.0)) * 4.0 + s(vec2(-1.0,-1.0)) + s(vec2(1.0,-1.0)) + s(vec2(-1.0,1.0)) + s(vec2(1.0,1.0));
   c /= 8.0;
-  if (first > 0.5) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(0.85, 2.3, l); }
+  if (first > 0.5) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(1.05, 3.2, l) * 0.85; c = min(c, vec3(6.0)); }
   gl_FragColor = vec4(c, 1.0);
 }`;
 const UP = /* glsl */ `
@@ -54,7 +54,7 @@ void main(){
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uSat);
   // Gradasi halus: bayangan kebiruan, sorotan hangat.
-  c += (vec3(-0.012, -0.002, 0.020) * (1.0 - l) + vec3(0.016, 0.006, -0.014) * l) * (1.0 - uUnder);
+  c += (vec3(-0.010, -0.001, 0.015) * (1.0 - l) * smoothstep(0.0, 0.10, l) + vec3(0.016, 0.006, -0.014) * l) * (1.0 - uUnder);
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
   vec2 v = vUv - 0.5; float r = dot(v, v);
   c *= 1.0 - r * uVig;
@@ -95,9 +95,9 @@ export class Post {
         tScene: { value: null },
         tBloom: { value: null },
         tRays: { value: null },
-        uBloom: { value: 0.55 },
+        uBloom: { value: 0.42 },
         uRays: { value: 0 },
-        uExposure: { value: 0.74 },
+        uExposure: { value: 0.80 },
         uSat: { value: 1.12 },
         uVig: { value: 0.42 },
         uUnder: { value: 0 },

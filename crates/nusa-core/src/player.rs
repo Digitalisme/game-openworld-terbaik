@@ -149,6 +149,8 @@ pub struct Player {
     pub glide_speed: f32,
     pub no_drown: f32,
     pub depth: f32,
+    /// Permintaan membuka layangan yang ditahan sebentar.
+    pub want_kite: f32,
 }
 
 pub struct Ctx<'a> {
@@ -210,6 +212,7 @@ impl Player {
             glide_speed: 0.0,
             no_drown: 0.0,
             depth: 0.0,
+            want_kite: 0.0,
         }
     }
 
@@ -681,7 +684,7 @@ impl Player {
             self.v.z = damp(self.v.z, want.z, 3.2, dt);
             self.face(mv, 8.0, dt);
         }
-        let g = if self.v.y > 0.0 && i.btn & B_JUMP_HELD == 0 { GRAV * 1.9 } else { GRAV };
+        let g = if self.v.y > 0.0 && i.btn & B_JUMP_HELD == 0 { GRAV * 1.45 } else { GRAV };
         self.v.y = (self.v.y - g * dt).max(-46.0);
         self.air_y = self.air_y.max(self.p.y);
         let vy = self.v.y;
@@ -694,8 +697,10 @@ impl Player {
             return;
         }
         let above = self.p.y - c.env.floor(self.p, 0.2, 3.0).map_or(-1e9, |f| f.0);
-        if i.btn & B_JUMP != 0 && self.t > 0.12 {
-            if self.can_glide && !self.tired && above > 1.0 {
+        self.want_kite = if i.btn & B_JUMP != 0 && self.t > 0.09 { 0.45 } else { self.want_kite - dt };
+        if self.want_kite > 0.0 {
+            if self.can_glide && !self.tired && above > 1.15 {
+                self.want_kite = 0.0;
                 self.buffer = 0.0;
                 self.set(St::Glide);
                 self.play(anim::GLIDE);
@@ -720,6 +725,7 @@ impl Player {
     }
 
     fn land(&mut self, c: &mut Ctx, vy: f32) {
+        self.want_kite = 0.0;
         let drop = -vy;
         c.emit(ev::LAND, self.p, drop, self.on as f32);
         self.set(St::Ground);

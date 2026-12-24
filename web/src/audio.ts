@@ -169,7 +169,7 @@ export class Sound {
   }
   /** Nada gong untuk teka-teki rimba. */
   gong(i: number): void {
-    this.note('kempul', 174 * PELOG[[0, 1, 2, 4, 5][i]], 0, 0.95, this.sfx);
+    if (this.ctx) this.note('kempul', 174 * PELOG[[0, 1, 2, 4, 5][i]], 0, 0.95, this.sfx);
   }
   bed(name: string, v: number): void {
     const b = this.beds[name];
@@ -179,8 +179,9 @@ export class Sound {
   }
 
   private note(ins: string, f: number, when: number, vol: number, out: AudioNode = this.mus, pan = 0): void {
-    const c = this.ctx!;
-    const i = this.inst.get(ins)!;
+    const c = this.ctx;
+    const i = this.inst.get(ins);
+    if (!c || !i || c.state !== 'running') return;
     const s = c.createBufferSource();
     s.buffer = i.buf;
     s.playbackRate.value = f / i.f;

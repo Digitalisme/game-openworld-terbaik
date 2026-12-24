@@ -87,9 +87,9 @@ ul, ol { list-style: none; }
 .toast div { background: #14212be0; padding: 7px 13px; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; animation: masuk .25s ease-out; text-shadow: none; max-width: 300px; }
 .toast svg { color: var(--emas); flex: none; }
 @keyframes masuk { from { transform: translateX(24px); opacity: 0; } }
-.papan { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .7s; width: min(680px, 88vw); }
+.papan { position: absolute; left: 50%; top: 25%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .7s; width: min(680px, 88vw); }
 .papan.ada { opacity: 1; }
-.papan strong { display: block; font-size: clamp(30px, 5.2vw, 54px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+.papan strong { display: block; font-size: clamp(27px, 4.1vw, 52px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
 .papan span { display: block; margin-top: 8px; font-size: 16px; font-weight: 600; color: var(--kertas); }
 .bos { position: absolute; left: 50%; top: calc(20px + var(--sat)); transform: translateX(-50%); width: min(560px, 46vw); text-align: center; }
 .bos b { font-size: 19px; }
@@ -101,6 +101,7 @@ ul, ol { list-style: none; }
 .pita.a { top: 0; transform: translateY(-100%); }
 .pita.b { bottom: 0; transform: translateY(100%); }
 .layar .pita { transform: none; }
+.layar .kiri, .layar .kanan, .layar .kemampuan, .layar .prompt, .layar .toast, .layar .stamina, .layar .hitung { opacity: 0; transition: opacity .3s; }
 .fps { position: absolute; left: calc(20px + var(--sal)); bottom: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* Dialog */
@@ -223,6 +224,11 @@ body.sentuh .nyawa svg { width: 20px; height: 24px; }
 body.sentuh .toast { top: calc(140px + var(--sat)); right: calc(12px + var(--sar)); }
 body.sentuh .fps { bottom: auto; top: 50%; }
 
+@media (max-height: 640px) and (min-height: 481px) {
+  .judul .logo { width: min(320px, 60vw, 48vh); }
+  .judul .bio { margin-bottom: 10px; }
+  .judul .alat { margin-top: 10px; }
+}
 @media (max-height: 480px) {
   .dialog { padding: 13px 18px 11px; border-top-width: 5px; bottom: calc(10px + var(--sab)); }
   .dialog p { font-size: 16px; min-height: 2.6em; }
