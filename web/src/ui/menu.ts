@@ -20,6 +20,7 @@ export class Menu {
   title(): void {
     const g = this.g;
     g.mode = 'judul';
+    g.hud.dim(false);
     g.hud.show(false);
     g.touch.show(false);
     const s = loadSave();
@@ -41,8 +42,19 @@ export class Menu {
     add(s ? 'Petualangan baru' : 'Mulai petualangan', () => (s ? this.confirm('Mulai dari awal?', 'Simpanan yang ada akan diganti saat kamu mulai bermain.', 'Mulai dari awal', () => this.choose()) : this.choose()), !s);
     add('Cara bermain', () => this.help());
     add('Pengaturan', () => this.settingsAlone());
+    if (g.inp.device === 'touch' && document.fullscreenEnabled && !document.fullscreenElement) add('Layar penuh', () => this.full(true));
     g.ui.clear();
     g.ui.push(e, null);
+  }
+
+  /** Layar penuh dan kunci orientasi mendatar; penolakan peramban diabaikan. */
+  private full(on: boolean): void {
+    const d = document as Document & { exitFullscreen?: () => Promise<void> };
+    if (!on) return void d.exitFullscreen?.().catch(() => {});
+    document.documentElement
+      .requestFullscreen?.({ navigationUI: 'hide' })
+      .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape'))
+      .catch(() => {});
   }
 
   private confirm(t: string, p: string, ok: string, f: () => void): void {
@@ -163,9 +175,11 @@ export class Menu {
     if (g.ui.open) return;
     g.persist();
     g.touch.show(false);
+    g.hud.dim(true);
     g.snd.play(37, 0.6);
     const close = () => {
       g.ui.pop(e);
+      g.hud.dim(false);
       g.refreshTouch();
       if (g.inp.device === 'kb') g.inp.grab();
     };
@@ -409,6 +423,7 @@ export class Menu {
       <div class="bidang"><label for="s-getar">Getaran stik dan HP</label><input id="s-getar" type="checkbox"></div>
       <div class="bidang"><label for="s-mini">Tampilkan peta kecil</label><input id="s-mini" type="checkbox"></div>
       <div class="bidang"><label for="s-fps">Tampilkan laju gambar</label><input id="s-fps" type="checkbox"></div>
+      ${document.fullscreenEnabled ? '<div class="bidang"><label for="s-penuh">Layar penuh</label><input id="s-penuh" type="checkbox"></div>' : ''}
       </form><p class="kecil ket" style="margin-top:14px"></p>`;
     const I = (id: string) => $<HTMLInputElement>(`#s-${id}`, box);
     const q = I('kualitas') as unknown as HTMLSelectElement;
@@ -443,6 +458,11 @@ export class Menu {
       storeSettings(s);
     };
     box.querySelectorAll('input').forEach((i) => i.addEventListener('input', apply));
+    const penuh = box.querySelector<HTMLInputElement>('#s-penuh');
+    if (penuh) {
+      penuh.checked = !!document.fullscreenElement;
+      penuh.onchange = () => this.full(penuh.checked);
+    }
     q.addEventListener('change', () => {
       s.quality = q.value;
       const ok = storeSettings(s);

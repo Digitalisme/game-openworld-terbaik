@@ -1,6 +1,8 @@
 target/
 node_modules/
 web/dist/
+web/dist-artifact/
+web/dist-artifact.files.json
 *.blend1
 __pycache__/
 /shots/

@@ -48,6 +48,8 @@ class Col:
         """Bidang miring dari titik a (bawah) ke b (atas) selebar w."""
         a, b = np.asarray(a, float), np.asarray(b, float)
         d = norm((b - a) * (1, 0, 1))
+        # Geser sedikit ke luar supaya tepi lantai tidak menonjol di ujung atas.
+        a, b = a - d * 0.20, b - d * 0.20
         s = np.array([d[2], 0, -d[0]]) * w / 2
         self.quad(a - s, a + s, b + s, b - s)
         dn = np.array([0, b[1] - a[1], 0])
@@ -201,7 +203,7 @@ def rumah_panggung(m, c):
     c.box((0, 1.66, -2.4), (5.7, 2.2, 0.25))
     for x, z in P:
         c.box((x, 0, z), (0.3, 1.5, 0.3))
-    c.box((0, 3.3, 0), (8.3, 1.8, 8.0), top=(0.8, 0.42)).box((0, 5.1, 0), (6.7, 1.1, 3.4), top=(1, 0.1))
+    c.box((0, 3.85, 0), (7.6, 1.3, 6.8), top=(0.88, 0.5)).box((0, 5.15, 0), (6.7, 1.1, 3.4), top=(1, 0.1))
 
 
 def gonjong(m, hx, hz, y0, rise, sag, col, z=0.0, n=16):
@@ -843,30 +845,31 @@ def mercusuar(m, c):
         r = 2.85 - 1.25 * (y - 0.6) / 20
         m.box((math.sin(a) * r, y, math.cos(a) * r), (0.6, 1.0, 0.16), C_GLOW * 0.8, GL, r=ry(a))
     m.lathe([(1.6, 20.6), (2.7, 21.1), (2.7, 21.3), (0, 21.3)], 18, C_STONE2, S)
-    for k in range(14):
-        a = k / 14 * TAU
+    for k in range(15):
+        a = 0.34 + k / 14 * (TAU - 0.68)
         m.tube([(math.sin(a) * 2.55, 21.3, math.cos(a) * 2.55), (math.sin(a) * 2.55, 22.2, math.cos(a) * 2.55)], 0.035, 4, C_DARKW, a=ME, cap=False)
-    m.tube([(math.sin(t) * 2.55, 22.2, math.cos(t) * 2.55) for t in np.linspace(0, TAU, 25)], 0.045, 5, C_DARKW, a=ME, cap=False)
+    m.tube([(math.sin(t) * 2.55, 22.2, math.cos(t) * 2.55) for t in np.linspace(0.34, TAU - 0.34, 24)], 0.045, 5, C_DARKW, a=ME, cap=False)
     m.lathe([(1.15, 21.3), (1.15, 23.3)], 12, C_GLOW, GL)
     for k in range(6):
         a = k / 6 * TAU
         m.tube([(math.sin(a) * 1.2, 21.3, math.cos(a) * 1.2), (math.sin(a) * 1.2, 23.4, math.cos(a) * 1.2)], 0.06, 4, C_DARKW, a=ME, cap=False)
     m.lathe([(1.7, 23.3), (1.55, 23.6), (0.6, 24.6), (0.15, 24.9), (0.2, 25.2), (0, 26.0)], 14, C_RED * 0.8, TL)
     # Tangga luar spiral supaya puncak bisa didaki.
-    N = 74
-    for i in range(N):
+    N = 78
+    inner = lambda t: 2.85 - 1.25 * t + 1.10 * smooth(0.80, 0.90, t)
+    for i in range(N + 1):
         t = i / N
         a = t * TAU * 3.0
-        y = 0.6 + 20.7 * t
-        r = 2.85 - 1.25 * t + 0.62
+        y = 0.6 + 20.62 * t
+        r = float(inner(t)) + 0.62
         m.box((math.sin(a) * r, y, math.cos(a) * r), (1.25, 0.12, 0.92), C_LIGHTW * (0.85 + 0.1 * (i % 3)), W, r=ry(a + TAU / 4))
     c.cyl((0, -0.5, 0), 4.6, 1.1, 16).cyl((0, 0.6, 0), 2.85, 20.7, 14, 1.6).cyl((0, 20.9, 0), 2.7, 0.4, 14).cyl((0, 21.3, 0), 1.2, 3.4, 10, 0.4)
     prev = None
     for i in range(N + 1):
         t = i / N
         a = t * TAU * 3.0
-        y = 0.72 + 20.6 * t
-        r = 2.85 - 1.25 * t
+        y = 0.72 + 20.62 * t
+        r = float(inner(t))
         p, q = np.array([math.sin(a) * (r - 0.1), y, math.cos(a) * (r - 0.1)]), np.array([math.sin(a) * (r + 1.3), y, math.cos(a) * (r + 1.3)])
         if prev:
             c.quad(prev[0], prev[1], q, p)
@@ -895,20 +898,23 @@ def menara(m, c):
     loft(m, [(2.5, 2.5, H + 2.5), (2.4, 2.4, H + 2.4), (0.6, 0.6, H + 3.4)], C_ALANG * 0.5, TH, 3)
     m.tube([(1.95, H, 1.95), (1.95, H + 5.8, 1.95)], 0.045, 5, C_BAMBU, a=W)
     m.sheet([[(1.95 + 0.42 * k, H + 5.7 - 0.1 * k, 1.95 + 0.06 * math.sin(k)), (1.95 + 0.42 * k, H + 4.5 + 0.12 * k, 1.95 + 0.06 * math.sin(k))] for k in range(5)], C_RED, CL, two=True)
-    # Tangga landai zigzag di sisi luar.
+    # Tangga landai zigzag dua lajur supaya kepala tidak terbentur lajur di atasnya.
     for i in range(4):
         y0, y1 = 2.75 * i, 2.75 * (i + 1)
         s = 1 if i % 2 == 0 else -1
+        lane = 2.75 if i % 2 == 0 else 4.0
         for k in range(9):
             t = (k + 0.5) / 9
-            m.box((s * (-2.4 + 4.8 * t), y0 + (y1 - y0) * t, 2.75), (0.55, 0.08, 1.1), C_LIGHTW, W)
-        for z in (2.2, 3.3):
+            m.box((s * (-2.4 + 4.8 * t), y0 + (y1 - y0) * t, lane), (0.55, 0.08, 1.1), C_LIGHTW, W)
+        for z in (lane - 0.55, lane + 0.55):
             m.tube([(s * -2.5, y0, z), (s * 2.5, y1, z)], 0.055, 5, C_BAMBU, a=W)
-        m.box((s * 2.95, y1 - 0.08, 2.75), (1.1, 0.12, 1.3), C_LIGHTW, W)
-        m.tube([(s * 3.3, -0.2, 3.3), (s * 3.3, y1 + 0.9, 3.3)], 0.07, 5, C_BAMBU, a=W)
-        c.ramp((s * -2.6, y0, 2.75), (s * 2.6, y1, 2.75), 1.2).box((s * 2.95, y1 - 0.2, 2.75), (1.2, 0.24, 1.4))
-    m.box((-1.9, H - 0.02, 2.45), (2.2, 0.12, 1.2), C_LIGHTW, W)
-    c.box((0, H - 0.1, 0), (3.9, 0.26, 3.9)).box((-1.9, H - 0.12, 2.4), (2.4, 0.24, 1.3)).box((0, H + 2.5, 0), (5.0, 1.9, 5.0), top=(0.05, 0.05))
+        m.box((s * 3.05, y1 - 0.08, 3.38), (1.3, 0.12, 2.6), C_LIGHTW, W, sub=0.8)
+        for z in (2.15, 4.6):
+            m.tube([(s * 3.6, -0.2, z), (s * 3.6, y1 + 0.95, z)], 0.07, 5, C_BAMBU, a=W)
+        m.tube([(s * 3.6, y1 + 0.9, 2.15), (s * 3.6, y1 + 0.9, 4.6)], 0.045, 5, C_BAMBU, a=W)
+        c.ramp((s * -2.6, y0, lane), (s * 2.7, y1, lane), 1.2).box((s * 3.05, y1 - 0.2, 3.38), (1.3, 0.24, 2.6))
+    m.box((-2.3, H - 0.02, 2.2), (2.9, 0.12, 1.5), C_LIGHTW, W, sub=0.8)
+    c.box((0, H - 0.1, 0), (3.9, 0.26, 3.9)).box((-2.3, H - 0.12, 2.2), (2.9, 0.24, 1.6)).box((0, H + 2.5, 0), (5.0, 1.9, 5.0), top=(0.05, 0.05))
     for s in (-1, 1):
         for t in (-1, 1):
             c.box((s * 1.7, 0, t * 1.7), (0.3, H + 2.5, 0.3))

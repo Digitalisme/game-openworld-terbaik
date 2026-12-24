@@ -264,7 +264,7 @@ pub fn build(t: &Terrain) -> Out {
         c.clear(x, z, 8.0);
     }
     for b in BRIDGES {
-        c.at("jembatan", b.0, b.3, b.1, b.2 + 90.0, 1.0);
+        c.at("jembatan", b.0, b.3, b.1, b.2, 1.0);
         c.clear(b.0, b.1, 24.0);
     }
     for s in SHRINES {

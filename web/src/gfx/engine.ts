@@ -24,6 +24,37 @@ const FILES: [string, number][] = [
 ];
 const HUMAN = new Set(['raka', 'sekar', 'kakek', 'ibu', 'petani', 'nelayan', 'gadis', 'bocah', 'topeng', 'api', 'buto', 'kala']);
 
+/**
+ * Peta berkas biner ke paket JSON base64. Hanya diisi oleh build khusus untuk
+ * hosting yang tidak melayani .glb, .bin, dan .wasm (lihat tools/pack_artifact.mjs).
+ */
+const paket = (window as unknown as { __PAKET__?: Record<string, string> }).__PAKET__ ?? {};
+const packs = new Map<string, Promise<Record<string, string>>>();
+
+async function ambil(url: string): Promise<Response> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r;
+}
+async function berkas(name: string): Promise<ArrayBuffer> {
+  const p = paket[name];
+  if (!p) return (await ambil(`./${name}`)).arrayBuffer();
+  if (!packs.has(p)) packs.set(p, ambil(`./${p}`).then((r) => r.json()));
+  let b64: string;
+  try {
+    b64 = (await packs.get(p)!)[name];
+  } catch (e) {
+    packs.delete(p);
+    throw e;
+  }
+  const native = (Uint8Array as unknown as { fromBase64?: (s: string) => Uint8Array<ArrayBuffer> }).fromBase64;
+  if (native) return native.call(Uint8Array, b64).buffer;
+  const s = atob(b64);
+  const o = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i);
+  return o.buffer;
+}
+
 async function bitmap(b: Blob): Promise<ImageBitmap> {
   return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 }
@@ -87,9 +118,7 @@ export class Engine {
         let buf: ArrayBuffer | null = null;
         for (let t = 0; t < 3 && !buf; t++) {
           try {
-            const res = await fetch(`./${name}`);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            buf = await res.arrayBuffer();
+            buf = await berkas(name);
           } catch (e) {
             if (t === 2) throw new Error(`Berkas ${name} gagal diunduh (${(e as Error).message}).`);
             await new Promise((r) => setTimeout(r, 600 * (t + 1)));

@@ -77,6 +77,23 @@ impl Env {
                             out.ceil = true;
                             vel.y = vel.y.min(0.0);
                         } else {
+                            // Bibir rendah di depan kaki: naiki saja, seperti anak tangga.
+                            if i == 0 && was_ground {
+                                let f = n.flat().norm();
+                                let q = *p - f * (r + 0.10);
+                                if let Some((y, fnm, on)) = self.floor(v3(q.x, p.y, q.z), 0.42, 0.0) {
+                                    if fnm.y > WALK_N && y > p.y + 0.015 {
+                                        p.y = y.min(p.y + 0.14);
+                                        *p -= f * 0.03;
+                                        out.ground = true;
+                                        out.ground_n = V3::UP;
+                                        out.on = on;
+                                        vel.y = vel.y.max(0.0);
+                                        any = true;
+                                        continue;
+                                    }
+                                }
+                            }
                             out.wall = true;
                             out.wall_n = n;
                             if was_ground && n.y.abs() < 0.5 {

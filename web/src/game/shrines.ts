@@ -495,7 +495,7 @@ export class Trials {
     const last = id === 'kawah';
     if (last) {
       g.eclipseWant = 0;
-      g.hour = 6.35;
+      g.hour = 8.4;
     }
     await g.wait(last ? 5.5 : 3.8);
     g.stats();
@@ -503,8 +503,18 @@ export class Trials {
       await g.ui.story(ENDING, 'Lihat dunia');
       g.save.finale = true;
       this.freezeTime = false;
+      // Bangun di bibir kawah saat matahari terbit, Garuda menunggu di samping.
       const [vx, vz] = g.eng.layout.volcano;
-      g.spawnGaruda(vx + 8, vz + 8);
+      const [rx, rz] = [vx + 63, vz + 58];
+      g.hour = 6.45;
+      g.setWeather(0, 'cerah');
+      g.storm = 0;
+      g.core.x.teleport(rx, g.core.height(rx, rz) + 0.2, rz, 1.2);
+      g.spawnGaruda(rx + 5.5, rz - 3.5);
+      await g.wait(0.1);
+      g.cam.cine = null;
+      g.cam.snap(g.pos, 1.2 + Math.PI);
+      g.cam.pitch = 0.12;
     }
     const sk = SKILLS.find((s) => s.from === id);
     if (sk) g.save.skill = sk.id;

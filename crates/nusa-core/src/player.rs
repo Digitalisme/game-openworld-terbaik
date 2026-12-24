@@ -629,7 +629,12 @@ impl Player {
             if self.wall_push > need {
                 // Pastikan dinding cukup tinggi untuk dipanjat.
                 let o = self.p + V3::UP * 1.35;
-                match c.env.ray(o, -n.flat().norm(), 1.5) {
+                let f = -n.flat().norm();
+                let side = V3::UP.cross(f) * 0.26;
+                // Tiang dan batang tipis tidak dianggap dinding.
+                let wide = [side, -side].iter().all(|s| c.env.ray(o + *s, f, 1.6).is_some_and(|h| h.1.y < WALK_N));
+                match c.env.ray(o, f, 1.5) {
+                    Some((_, hn, _)) if hn.y < WALK_N && !wide => self.wall_push = 0.0,
                     Some((_, hn, _)) if hn.y < WALK_N => {
                         self.wall_push = 0.0;
                         self.wall_n = hn;
