@@ -218,7 +218,8 @@ export class Engine {
     this.scene.add(this.terrain.mesh, this.sky.mesh, this.sea.group, ...this.grass.map((g) => g.mesh), this.flora.group, this.props.group, this.parts.mesh, this.rain.mesh, this.kites.mesh, this.plume.mesh, this.flash.group, this.birds.mesh, this.fish.mesh, this.butterflies.mesh);
     this.beringin(propGeo);
     this.flash.prime();
-    this.post = new Post(q.samples, q.bloom, q.rays, q.sharpen);
+    const ex = this.r.extensions;
+    this.post = new Post(q.samples, q.bloom, q.rays, q.sharpen, ex.has('EXT_color_buffer_float') || ex.has('EXT_color_buffer_half_float'));
     this.resize();
     progress(0.96, 'Menyalakan matahari');
     await breathe();

@@ -83,6 +83,8 @@ export class Post {
     private levels: number,
     private useRays: boolean,
     sharpen: boolean,
+    /** GPU yang tidak bisa melukis ke tekstur half float memakai 8 bit: cahaya terang terpotong, tapi gambarnya tetap ada. */
+    private hdr = true,
   ) {
     const m = (f: string, u: Record<string, { value: unknown }>, blending: THREE.Blending = THREE.NoBlending, defines = {}) =>
       new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, blending, defines });
@@ -122,7 +124,7 @@ export class Post {
     this.scene?.dispose();
     this.rays?.dispose();
     this.chain.forEach((c) => c.dispose());
-    const o = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false } as const;
+    const o = { type: this.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false } as const;
     this.scene = new THREE.WebGLRenderTarget(w, h, { ...o, samples: this.samples, depthBuffer: true });
     this.chain = [];
     let a = w;
