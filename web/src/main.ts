@@ -76,11 +76,11 @@ async function boot(): Promise<void> {
   document.addEventListener('visibilitychange', () => {
     snd.suspend(document.hidden);
     if (document.hidden && game.mode === 'main') {
-      game.persist();
+      game.persist(true);
       if (!ui.open) menu.pause('misi');
     }
   });
-  addEventListener('pagehide', () => game.persist());
+  addEventListener('pagehide', () => game.persist(true));
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     game.persist();

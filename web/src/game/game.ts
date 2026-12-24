@@ -15,6 +15,7 @@ import { Crew, KIND, isFoe, type View } from './crew';
 import { Hero } from './hero';
 import type { Input } from './input';
 import { Trials } from './shrines';
+import { awan } from './awan';
 import { freshSave, storeSave, type Save, type Settings } from './state';
 
 export interface Spot {
@@ -333,14 +334,18 @@ export class Game {
   lit(id: ShrineId): boolean {
     return this.save.shrines.includes(id);
   }
-  persist(): void {
+  persist(leaving = false): void {
     if (this.mode !== 'main' || this.pl[7] === 8) return;
     const s = this.save;
     if (this.pl[23] < 0) s.pos = [this.pos.x, this.pos.y, this.pos.z, this.pl[3]];
     s.hp = this.pl[10];
     s.hour = this.hour;
     storeSave(s);
+    this.awan.push(s, leaving);
   }
+  readonly awan = awan;
+  /** Pertanyaan yang menunggu sampai pemain sedang bebas. */
+  ask: (() => void) | null = null;
 
   // ------------------------------------------------------------ putaran utama
   private readPlayer(dt: number): void {
@@ -1776,6 +1781,11 @@ export class Game {
     for (const p of this.pair) p.hero.actor.update(dt);
     this.inp.poll(dt);
     if (this.ui.open) this.ui.update();
+    else if (this.ask && this.mode === 'main' && !this.photo && this.battle <= 0) {
+      const f = this.ask;
+      this.ask = null;
+      f();
+    }
     this.update(dt);
     this.inp.clear();
     this.eng.render(dt, this.pos, this.photo?.hour ?? this.hour, this.eclipseWant > 0 ? 0 : this.storm, this.eclipse);

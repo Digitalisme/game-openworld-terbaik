@@ -7,6 +7,8 @@ import { icon, logo } from './icons';
 
 /** Layar judul, pemilihan tokoh, jeda, peta, toko, altar, dan istirahat. */
 export class Menu {
+  /** Simpanan akun yang sudah diperlihatkan kepada pemain. */
+  private seen: Save | null = null;
   constructor(private g: Game) {
     g.onPause = (t) => this.pause(t);
     g.onShop = () => this.shop();
@@ -14,6 +16,7 @@ export class Menu {
     g.onRest = (at) => this.rest(at);
     g.onPhoto = (b) => this.picture(b);
     g.onTitle = () => this.title();
+    g.awan.onRemote = () => this.remote();
     g.touch.onMenu = () => this.pause('misi');
     g.touch.onMap = () => g.mode === 'main' && !g.ui.open && this.pause('peta');
   }
@@ -25,8 +28,12 @@ export class Menu {
     g.hud.show(false);
     g.touch.show(false);
     const s = loadSave();
+    // Simpanan akun ditawarkan bila lebih baru, atau bila ia perjalanan yang berbeda.
+    const r = (this.seen = g.awan.remote);
+    const other = r && s && r.jid !== s.jid ? r : null;
+    const best = r && (!s || (r.jid === s.jid && r.at > s.at)) ? r : s;
     const e = el('div', 'layar-penuh judul');
-    e.innerHTML = `<div class="kep"><div class="logo">${logo()}</div><h1 class="aksara" aria-label="Layang Nusa" lang="jv">ꦭꦪꦁꦤꦸꦱ</h1><p class="bio">Terbangkan layangan terakhir Kakek Wira dan nyalakan tujuh lentera Kepulauan Nusa.</p></div><nav aria-label="Menu utama"></nav><p class="alat">Mainkan dengan stik, layar sentuh, atau keyboard dan mouse. Tersimpan otomatis di perangkat ini.</p>`;
+    e.innerHTML = `<div class="kep"><div class="logo">${logo()}</div><h1 class="aksara" aria-label="Layang Nusa" lang="jv">ꦭꦪꦁꦤꦸꦱ</h1><p class="bio">Terbangkan layangan terakhir Kakek Wira dan nyalakan tujuh lentera Kepulauan Nusa.</p></div><nav aria-label="Menu utama"></nav><p class="alat">Mainkan dengan stik, layar sentuh, atau keyboard dan mouse. ${g.awan.active ? 'Kemajuanmu tersimpan di akun Claude, jadi bisa dilanjutkan di perangkat lain.' : 'Tersimpan otomatis di perangkat ini.'}</p>`;
     const nav = $('nav', e);
     const add = (t: string, f: () => void, main = false) => {
       const b = el('button', `tbl${main ? ' utama' : ''}`);
@@ -39,8 +46,9 @@ export class Menu {
       nav.append(b);
       return b;
     };
-    if (s) add(`Lanjutkan (${s.shrines.length} dari 7 lentera)`, () => this.start(s, false), true).autofocus = true;
-    add(s ? 'Petualangan baru' : 'Mulai petualangan', () => (s ? this.confirm('Mulai dari awal?', 'Simpanan yang ada akan diganti saat kamu mulai bermain.', 'Mulai dari awal', () => this.choose()) : this.choose()), !s);
+    if (best) add(`Lanjutkan (${best.shrines.length} dari 7 lentera)`, () => this.start(best, false), true).autofocus = true;
+    if (other) add(`Lanjutkan dari perangkat lain (${other.shrines.length} dari 7 lentera)`, () => this.start(other, false));
+    add(best ? 'Petualangan baru' : 'Mulai petualangan', () => (best ? this.confirm('Mulai dari awal?', 'Simpanan yang ada akan diganti saat kamu mulai bermain.', 'Mulai dari awal', () => this.choose()) : this.choose()), !best);
     add('Cara bermain', () => this.help());
     add('Pengaturan', () => this.settingsAlone());
     if (g.inp.device === 'touch' && document.fullscreenEnabled && !document.fullscreenElement) add('Layar penuh', () => this.full(true));
@@ -60,15 +68,43 @@ export class Menu {
       .catch(() => {});
   }
 
-  private confirm(t: string, p: string, ok: string, f: () => void): void {
+  /** Jawaban simpanan akun datang: perbarui judul, atau tanyakan bila pemain sudah telanjur bermain. */
+  private remote(): void {
     const g = this.g;
-    const e = el('div', 'layar-penuh hadiah', `<div role="alertdialog" aria-label="${t}"><h2>${t}</h2><p>${p}</p><div class="baris"><button type="button" class="tbl utama ya">${ok}</button><button type="button" class="tbl terang tidak" autofocus>Batal</button></div></div>`);
+    const r = g.awan.remote;
+    if (g.mode === 'judul') {
+      if (g.ui.top?.classList.contains('judul')) this.title();
+      return;
+    }
+    if (g.mode === 'pilih') return;
+    if (!r || (r.jid === g.save.jid && r.at <= g.save.at)) return g.awan.adopt();
+    const m = Math.round(r.play / 60);
+    g.ask = () => this.confirm(
+      'Ada perjalanan dari perangkat lain',
+      `${r.shrines.length} dari 7 lentera menyala, sudah bermain ${m < 60 ? `${m} menit` : `${Math.floor(m / 60)} jam ${m % 60} menit`}. Pilih yang ingin kamu teruskan.`,
+      'Teruskan yang itu',
+      () => {
+        this.seen = r;
+        this.start(r, false);
+      },
+      'Tetap di sini',
+      () => g.awan.adopt(),
+    );
+  }
+
+  private confirm(t: string, p: string, ok: string, f: () => void, no = 'Batal', back: () => void = () => {}): void {
+    const g = this.g;
+    const e = el('div', 'layar-penuh hadiah', `<div role="alertdialog" aria-label="${t}"><h2>${t}</h2><p>${p}</p><div class="baris"><button type="button" class="tbl utama ya">${ok}</button><button type="button" class="tbl terang tidak" autofocus>${no}</button></div></div>`);
+    const cancel = () => {
+      g.ui.pop(e);
+      back();
+    };
     $('.ya', e).onclick = () => {
       g.ui.pop(e);
       f();
     };
-    $('.tidak', e).onclick = () => g.ui.pop(e);
-    g.ui.push(e, () => g.ui.pop(e));
+    $('.tidak', e).onclick = cancel;
+    g.ui.push(e, cancel);
   }
 
   /** Pilih Raka atau Sekar; keduanya tampil langsung di dunia. */
@@ -120,6 +156,11 @@ export class Menu {
     g.fade = 1;
     g.fadeWant = 0;
     g.begin(s, fresh);
+    // Simpanan akun yang sudah terlihat di judul berarti pemain memilih dengan sadar; kalau belum, tanyakan dulu.
+    if (g.awan.active) {
+      if (g.awan.remote === this.seen) g.awan.adopt(s);
+      else this.remote();
+    }
     if (fresh) {
       g.hud.banner('Kampung Muara', 'Pagi hari, angin dari selatan', 4200);
       g.save.regions.push('Kampung Muara');
@@ -178,17 +219,35 @@ export class Menu {
     const g = this.g;
     const url = URL.createObjectURL(b);
     const file = new File([b], 'layang-nusa.jpg', { type: 'image/jpeg' });
-    const e = el('div', 'layar-penuh hadiah jepretan', `<div role="dialog" aria-label="Hasil foto"><img src="${url}" alt="Foto yang baru kamu ambil"><p>Tekan lama atau klik kanan pada gambar untuk menyimpannya.</p><div class="baris"><a class="tbl utama" href="${url}" download="layang-nusa.jpg">Unduh</a><button type="button" class="tbl terang" autofocus>Kembali memotret</button></div></div>`);
+    const e = el('div', 'layar-penuh hadiah jepretan', `<div role="dialog" aria-label="Hasil foto"><img src="${url}" alt="Foto yang baru kamu ambil"><p>Tekan lama atau klik kanan pada gambar untuk menyimpannya.</p><div class="baris"><button type="button" class="tbl terang" autofocus>Kembali memotret</button></div></div>`);
     const close = () => {
       g.ui.pop(e);
       URL.revokeObjectURL(url);
     };
+    const baris = $('.baris', e);
     $('button', e).onclick = close;
-    if (navigator.canShare?.({ files: [file] })) {
-      const s = el('button', 'tbl utama', 'Bagikan');
+    const add = (t: string, f: () => void) => {
+      const s = el('button', 'tbl utama', t);
       s.type = 'button';
-      s.onclick = () => void navigator.share({ files: [file], title: 'Layang Nusa' }).catch(() => {});
-      $('.baris', e).prepend(s);
+      s.onclick = f;
+      baris.prepend(s);
+      return s;
+    };
+    if (g.awan.inside) {
+      // Unduhan biasa dan menu bagikan diblokir di dalam penampil Claude; pakai jalur resminya.
+      const s = add('Simpan foto', async () => {
+        const r = await g.awan.download('layang-nusa.jpg', b);
+        if (r === null) s.remove();
+        else if (r) s.textContent = 'Tersimpan';
+      });
+    } else {
+      add('Unduh', () => {
+        const a = el('a');
+        a.href = url;
+        a.download = 'layang-nusa.jpg';
+        a.click();
+      });
+      if (navigator.canShare?.({ files: [file] })) add('Bagikan', () => void navigator.share({ files: [file], title: 'Layang Nusa' }).catch(() => {}));
     }
     g.ui.push(e, close);
   }
@@ -223,7 +282,7 @@ export class Menu {
         close();
         g.startPhoto();
       }], ['Simpan dan keluar', () => {
-        g.persist();
+        g.persist(true);
         this.title();
       }]],
     );

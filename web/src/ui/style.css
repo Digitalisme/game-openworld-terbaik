@@ -202,7 +202,6 @@ body.sentuh .petunjuk { bottom: auto; top: 58%; max-width: 44vw; font-size: 16px
 .jepretan img { display: block; width: auto; max-width: 100%; max-height: calc(100vh - 210px); margin: 0 auto 12px; border: 6px solid #fff8e8; }
 .hadiah.jepretan > div { width: min(760px, 92vw); padding: 18px 20px; }
 .jepretan p { max-width: none; }
-.jepretan a.tbl { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 
 /* Peta */
 .peta { position: relative; overflow: hidden; background: #1c4a5e; height: 100%; min-height: 300px; touch-action: none; cursor: grab; }
