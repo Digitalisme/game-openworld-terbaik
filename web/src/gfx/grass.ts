@@ -116,6 +116,11 @@ export class Grass {
     const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) s.set([(i + rnd()) / n, (j + rnd()) / n, rnd(), rnd()], (j * n + i) * 4);
+    // Acak urutannya: mengurangi jumlah helai lalu menipiskan padang secara merata, bukan memotong satu sisi.
+    for (let i = n * n - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      for (let k = 0; k < 4; k++) [s[i * 4 + k], s[j * 4 + k]] = [s[j * 4 + k], s[i * 4 + k]];
+    }
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(s, 4));
     g.instanceCount = n * n;
     this.geo = g;
@@ -128,6 +133,9 @@ export class Grass {
     });
     this.mesh = new THREE.Mesh(g, m);
     this.mesh.frustumCulled = false;
+  }
+  density(k: number): void {
+    this.geo.instanceCount = Math.floor((this.geo.getAttribute('aSeed') as THREE.InstancedBufferAttribute).count * k);
   }
   get blades(): number {
     return this.geo.instanceCount;

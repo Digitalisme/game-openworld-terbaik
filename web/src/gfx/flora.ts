@@ -114,6 +114,8 @@ export class Flora {
   private last = new THREE.Matrix4();
   private tick = 0;
   count = 0;
+  /** Vektor pudar tiap ikatan, supaya jarak tampil bisa dipendekkan saat bermain. */
+  private fades: { v: THREE.Vector4; base: number[] }[] = [];
 
   constructor(geos: Map<string, THREE.BufferGeometry>, leaf: THREE.Texture, private dist: number, private detail: number, private shadows: Shadows, a2c: boolean) {
     this.buf.setUsage(THREE.DynamicDrawUsage);
@@ -131,7 +133,9 @@ export class Flora {
           [a * 0.88, a * 1.12, b * 0.88, b * 1.12],
           [b * 0.88, b * 1.12, m * 0.84, m],
         ][lod];
-        const uniforms = shared({ tLeaf: { value: leaf }, uFade: { value: new THREE.Vector4(...fade) }, uSway: { value: SEA.has(kind) ? 3.2 : 1 } });
+        const v = new THREE.Vector4(...fade);
+        this.fades.push({ v, base: fade });
+        const uniforms = shared({ tLeaf: { value: leaf }, uFade: { value: v }, uSway: { value: SEA.has(kind) ? 3.2 : 1 } });
         const defines: Record<string, string | number> = { ...DEFS };
         if (ROCK.has(kind)) defines.ROCK = 1;
         if (SEA.has(kind)) defines.SEAFLOOR = 1;
@@ -151,6 +155,14 @@ export class Flora {
       }
     });
   }
+
+  /** Pendekkan jarak tumbuhan menjadi k kali semula, serempak di pemilih Rust dan di shader. */
+  reach(k: number): void {
+    this.near = k;
+    for (const f of this.fades) f.v.fromArray(f.base.map((x) => (x > 0 ? x * k : x)));
+    this.last.identity();
+  }
+  private near = 1;
 
   private more: number[] = [];
   private extraKind = -1;
@@ -189,7 +201,7 @@ export class Flora {
     this.tick = 0;
     this.last.copy(m);
     const p = cam.position;
-    const { data, ranges } = core.selectVeg(p.x, p.y, p.z, planes, this.dist, this.detail);
+    const { data, ranges } = core.selectVeg(p.x, p.y, p.z, planes, this.dist * this.near, this.detail * this.near);
     const n = Math.min(CAP, data.length / 6);
     (this.buf.array as Float32Array).set(data.subarray(0, n * 6));
     this.buf.clearUpdateRanges();

@@ -282,17 +282,46 @@ export class Engine {
     this.acc = this.n = 0;
     if (document.hidden) return;
     const min = this.q.minScale;
-    if (ms > 19.5 && this.scale > min) {
-      this.scale = Math.max(min, this.scale * (ms > 30 ? 0.82 : 0.92));
-      this.slow = 0;
+    // Mode hemat daya dan sebagian layar mengunci 30 gambar per detik. Tandanya: waktu bingkai tetap
+    // sekitar 33 ms walau resolusi sudah turun jauh. Bukan GPU yang lambat, jadi pulihkan resolusinya.
+    if (this.goal < 20 && ms > 31.5 && ms < 35.5) {
+      this.capped ||= this.scale;
+      if (this.scale < this.capped * 0.74) {
+        this.goal = 33.3;
+        this.scale = this.capped;
+        this.capped = 0;
+        this.resize();
+        return;
+      }
+    } else this.capped = 0;
+    if (this.goal > 20 && ms < 24) this.goal = 16.7;
+    if (ms > this.goal * 1.17 && this.scale > min) {
+      this.scale = Math.max(min, this.scale * (ms > this.goal * 1.8 ? 0.82 : 0.92));
+      this.slow = this.heavy = 0;
       this.resize();
-    } else if (ms < 17.3 && this.scale < 1) {
+    } else if (ms > this.goal * 1.5 && this.light < 3) {
+      if (++this.heavy > 2) {
+        this.heavy = 0;
+        this.lighten(this.light + 1);
+      }
+    } else if (ms < this.goal * 1.04 && this.scale < 1) {
       if (++this.slow > 5) {
         this.scale = Math.min(1, this.scale + 0.05);
         this.slow = 2;
         this.resize();
       }
-    } else this.slow = 0;
+    } else this.slow = this.heavy = 0;
+  }
+  private goal = 16.7;
+  private capped = 0;
+  private heavy = 0;
+  private light = 0;
+  /** Resolusi sudah di batas terendah tetapi masih berat: ringankan isi dunianya, bertahap sampai tiga kali. */
+  private lighten(k: number): void {
+    this.light = k;
+    for (const g of this.grass) g.density([1, 0.6, 0.35, 0.18][k]);
+    this.flora.reach([1, 0.85, 0.7, 0.58][k]);
+    this.sh.every = [3, 5, 7, 9][k];
   }
 
   render(dt: number, focus: THREE.Vector3, hour: number, storm: number, eclipse: number, adapt = true): void {

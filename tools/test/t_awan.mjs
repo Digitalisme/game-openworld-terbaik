@@ -9,7 +9,7 @@ const save = (o) => ({ v: 1, hero: 'sekar', pos: [-196, 4.6, 596, 2.4], hour: 9,
 async function buka({ delay = 0, remote = null, local = null }) {
   const p = await (await b.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   p.setDefaultTimeout(5000);
-  const err = []; p.on('pageerror', (e) => err.push(e.message));
+  const err = []; p.on('pageerror', (e) => { err.push(e.message); semuaGalat.push(e.message); });
   await p.addInitScript(([delay, remote, local]) => {
     if (local) localStorage.setItem('layang-nusa:save', JSON.stringify(local));
     const w = (window.__awan = { tulis: [], unduh: [], isi: remote, buka: null, dini: 0, terjawab: false });
@@ -33,7 +33,8 @@ async function buka({ delay = 0, remote = null, local = null }) {
   const klik = (t) => p.getByRole('button', { name: t }).first().click();
   return { p, run, w, menu, klik, err, tutup: () => p.context().close() };
 }
-const bagian = process.argv[2] ?? '123456';
+const [out = '/tmp', bagian = '123456'] = process.argv.slice(2);
+const semuaGalat = [];
 if (bagian.includes('1')) {
   const g = await buka({ remote: save({}) });
   const m = await g.menu(); ok('perangkat baru melihat simpanan akun', /Lanjutkan \(3 dari 7/.test(m[0]), m.join(' | '));
@@ -49,7 +50,7 @@ if (bagian.includes('1')) {
 if (bagian.includes('2')) {
   const g = await buka({ remote: save({ jid: 'jauh' }), local: save({ jid: 'dekat', shrines: ['pesisir'], kepeng: 5 }) });
   const m = await g.menu(); ok('dua perjalanan berbeda ditawarkan', m.some((t) => /^Lanjutkan \(1 dari/.test(t)) && m.some((t) => /perangkat lain \(3 dari/.test(t)), m.join(' | '));
-  await g.p.screenshot({ path: (process.argv[3] ?? '/tmp') + '/60_judul_awan.png' });
+  await g.p.screenshot({ path: out + '/60_judul_awan.png' });
   await g.tutup();
 }
 if (bagian.includes('3')) {
@@ -59,7 +60,7 @@ if (bagian.includes('3')) {
   await g.run(0.6); await g.p.evaluate(() => nusa.game.persist()); ok('tidak menulis sebelum terjawab', (await g.w()).n === 0);
   await g.p.evaluate(async () => { __awan.buka(); await new Promise((r) => setTimeout(r, 60)); }); await g.run(0.3);
   ok('pemain ditanya', await g.p.getByRole('alertdialog').count() === 1, (await g.p.locator('[role=alertdialog] p').textContent().catch(() => '')) ?? ''); ok('belum ada yang tertimpa', (await g.w()).n === 0);
-  await g.p.screenshot({ path: (process.argv[3] ?? '/tmp') + '/61_tanya_awan.png' });
+  await g.p.screenshot({ path: out + '/61_tanya_awan.png' });
   await g.klik('Teruskan yang itu'); await g.run(0.4); ok('beralih ke simpanan akun', await g.p.evaluate(() => nusa.game.save.jid === 'jauh' && !nusa.game.ui.open && !nusa.game.ask)); ok('tanpa galat', !g.err.length, g.err.join()); await g.tutup();
 }
 if (bagian.includes('4')) {
@@ -78,4 +79,5 @@ if (bagian.includes('6')) {
   await g.klik('Ambil foto'); await g.p.evaluate(() => nusa.run(0.034, 0.034, true)); await g.p.waitForSelector('.jepretan img'); await g.klik('Simpan foto'); await g.p.waitForTimeout(100);
   const w = await g.w(); ok('foto disimpan lewat penampil', w.unduh.length === 1 && w.unduh[0][1] > 5000, JSON.stringify(w.unduh)); ok('tombol berubah', await g.p.getByRole('button', { name: 'Tersimpan' }).count() === 1); await g.tutup();
 }
+console.log('galat:', semuaGalat.length ? semuaGalat : 'tidak ada');
 await b.close();

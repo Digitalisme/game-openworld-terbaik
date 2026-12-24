@@ -15,6 +15,8 @@ export class Shadows {
   private cam: THREE.OrthographicCamera[] = [];
   private casters: Caster[] = [];
   private frame = 0;
+  /** Kaskade jauh digambar sekali tiap sekian bingkai. */
+  every = 3;
   private bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 
   constructor(
@@ -62,7 +64,7 @@ export class Shadows {
     }
     const dir = U.uSunDir.value;
     for (let i = 0; i < this.half.length; i++) {
-      if (i === 1 && this.frame > 3 && this.frame % 3 !== 0) continue;
+      if (i === 1 && this.frame > 3 && this.frame % this.every !== 0) continue;
       const h = this.half[i];
       const cam = this.cam[i];
       const size = this.rt[i].width;
