@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Sound, Mood } from '../audio';
 import type { Core } from '../core';
 import { CHESTS, FEATHERS, NPCS, QUESTS, REGIONS, SHRINES, SHRINE_ORDER, SKILLS, type NpcInfo, type Quest, type ShrineId } from '../data/story';
+import { SCHOOLS } from '../data/ikan';
 import { U } from '../gfx/common';
 import type { Engine } from '../gfx/engine';
 import type { Beam } from '../gfx/fx';
@@ -14,6 +15,7 @@ import { FollowCamera } from './camera';
 import { Crew, KIND, isFoe, type View } from './crew';
 import { Hero } from './hero';
 import type { Input } from './input';
+import { Angling } from './mancing';
 import { Trials } from './shrines';
 import { awan } from './awan';
 import { freshSave, storeSave, type Save, type Settings } from './state';
@@ -48,6 +50,7 @@ export class Game {
   readonly cam: FollowCamera;
   readonly core: Core;
   readonly trials: Trials;
+  readonly angling: Angling;
   /** Keadaan pemain terakhir dari Rust. */
   pl = new Float32Array(32);
   readonly pos = V();
@@ -126,6 +129,7 @@ export class Game {
     eng.scene.add(this.crew.group);
     this.itemMat = makeMaterial({ texK: 2, rim: 0.7, side: THREE.DoubleSide });
     this.trials = new Trials(this);
+    this.angling = new Angling(this, SCHOOLS);
     this.foto = new Foto(inp);
     this.foto.onShot = () => this.shoot();
     this.foto.onClose = () => this.endPhoto();
@@ -302,6 +306,7 @@ export class Game {
     for (const f of this.feather) f.m.visible = false;
     for (const k of this.chest) k.open = this.opened(k.key) ? 1 : 0;
     this.trials.reset();
+    this.angling.stop();
     this.hour = s.hour;
     this.eclipse = this.eclipseWant = 0;
     this.eng.kites.up.value = s.finale ? 1 : 0.03 + s.shrines.length * 0.05;
@@ -516,7 +521,7 @@ export class Game {
     const it = this.save.items;
     const miss = this.save.hpMax - this.pl[10];
     if (miss < 1 && this.buff.atk > 0) return this.hud.toast('Kamu masih kenyang');
-    const use = miss > 55 && it.nasi ? 'nasi' : it.mangga && miss > 1 ? 'mangga' : it.nasi ? 'nasi' : null;
+    const use = miss > 55 && it.nasi ? 'nasi' : miss > 35 && it.ikan ? 'ikan' : it.mangga && miss > 1 ? 'mangga' : it.ikan && miss > 1 ? 'ikan' : it.nasi ? 'nasi' : null;
     if (!use) return this.hud.toast(miss < 1 ? 'Nyawamu masih penuh' : 'Bekalmu habis');
     this.consume(use);
   }
@@ -529,12 +534,13 @@ export class Game {
       this.core.x.refill();
       this.hud.toast('Stamina tidak berkurang selama satu menit', 'hembus');
     } else {
-      this.core.x.set_stats(Math.min(this.save.hpMax, this.pl[10] + (use === 'nasi' ? 70 : 30)), -1, -1, -1, -1, -1);
+      this.core.x.set_stats(Math.min(this.save.hpMax, this.pl[10] + (use === 'nasi' ? 70 : use === 'ikan' ? 50 : 30)), -1, -1, -1, -1, -1);
       if (use === 'nasi') {
         this.buff.atk = 120;
         this.stats();
         this.hud.toast('Seranganmu menguat selama dua menit', 'keris');
-      } else this.hud.toast('Mangga: nyawa pulih 30', 'mangga');
+      } else if (use === 'ikan') this.hud.toast('Ikan bakar: nyawa pulih 50', 'ikan');
+      else this.hud.toast('Mangga: nyawa pulih 30', 'mangga');
     }
     this.snd.play(34, 0.6);
     this.eng.parts.emit(16, { p: this.hero.center(V()), v: [0, 1.4, 0], spread: 0.9, size: 0.09, life: 1, color: [0.6, 1.6, 0.5], add: 1, shape: 0 });
@@ -763,6 +769,7 @@ export class Game {
     this.snd.play(38, 0.9, 0.5);
     this.slowmo(0.35, 1.6);
     this.trials.cancel();
+    this.angling.stop();
     await this.wait(1.7);
     this.fadeWant = 1;
     this.hud.banner('Kabut menelanmu', 'Cahaya lentera terdekat memanggilmu kembali', 2600);
@@ -870,6 +877,7 @@ export class Game {
     this.ambient(dt);
     this.findSpot(cut);
     this.trials.update(dt);
+    this.angling.update(dt);
     this.regionCheck();
     this.night(dt);
     this.questTick();
@@ -948,8 +956,8 @@ export class Game {
       this.snd.play(33, 0.6, rnd(0.95, 1.1));
     } else {
       s.items[kind] = (s.items[kind] ?? 0) + n;
-      const nm: Record<string, string> = { mangga: 'Mangga', nasi: 'Nasi goreng', jamu: 'Jamu kuat' };
-      this.hud.toast(`${nm[kind]}${n > 1 ? ` ×${n}` : ''}`, 'mangga');
+      const nm: Record<string, string> = { mangga: 'Mangga', nasi: 'Nasi goreng', jamu: 'Jamu kuat', ikan: 'Ikan bakar' };
+      this.hud.toast(`${nm[kind]}${n > 1 ? ` ×${n}` : ''}`, kind === 'ikan' ? 'ikan' : 'mangga');
       this.snd.play(37, 0.6);
       this.questEvent('collect', kind);
     }
@@ -1161,6 +1169,7 @@ export class Game {
           if (this.save.camps.includes(i)) add({ x, y, z, r: 2.8, text: 'Beristirahat di api unggun', icon: 'api', run: () => this.onRest('api unggun') });
         });
         for (const s of this.trials.spots()) add(s);
+        for (const s of this.angling.spots()) add(s);
       }
     }
     this.spot = best;
@@ -1236,6 +1245,7 @@ export class Game {
       { id: 'tempur', when: !!s.quests.utama && this.battle > 0, text: t ? 'Tombol keris menyerang, tombol lingkar menghindar' : `${k('attack')} menyerang, ${k('dodge')} menghindar`, done: st === 6 },
       { id: 'terbang', when: this.lit('pesisir') && this.mode === 'main', text: t ? 'Lompat dari tempat tinggi, lalu tekan lompat lagi untuk terbang' : `Lompat dari tempat tinggi, lalu tekan ${k('jump')} lagi untuk terbang`, done: st === 2 && this.flight > 1.5 },
       { id: 'jurus', when: this.lit('pesisir') && SKILLS.some((x) => this.lit(x.from)), text: t ? 'Tombol di atas keris memakai jurus barumu' : `${k('skill')} memakai jurus, ${k('skillNext')} menggantinya`, done: this.cool.some((c) => c > 0) },
+      { id: 'pancing', when: this.lit('pesisir') && (this.angling.busy || this.angling.near() >= 0), text: 'Riak yang berputar menandai kawanan ikan. Kamu bisa memancing dari tepinya', done: this.angling.busy },
     ];
     const cur = L.find((l) => l.when && !s.lessons.includes(l.id));
     if (cur && this.mode === 'main' && !this.ui.open) {
@@ -1610,7 +1620,7 @@ export class Game {
     if (own.length && !own.some((k) => k.id === s.skill)) s.skill = own[0].id;
     const sk = own.length ? SKILLS[s.skill] : null;
     hud.skill(sk?.name ?? null, sk?.icon ?? '', sk ? this.cool[sk.id] : 0, sk?.cool ?? 1);
-    const food = (s.items.mangga ?? 0) + (s.items.nasi ?? 0);
+    const food = (s.items.mangga ?? 0) + (s.items.nasi ?? 0) + (s.items.ikan ?? 0);
     hud.food(food);
     const sp = this.spot;
     hud.prompt(sp?.text ?? null);

@@ -68,7 +68,7 @@ export const NPCS: NpcInfo[] = [
   { id: 'kakek', name: 'Kakek Wira', model: 'kakek', at: [-36.5, 18], yaw: 1.4, chat: [['Angin hari ini bagus. Layangan yang baik tahu kapan harus diam dan kapan harus naik.'], ['Bulu Garuda tersebar di seluruh kepulauan. Bawa ke altar di Candi Purnama, nanti tubuhmu makin kuat.'], ['Kalau tersesat, cari menara bambu. Dari atas, semua jalan kelihatan.']] },
   { id: 'sari', name: 'Bu Sari', model: 'ibu', at: [-14.6, 32], yaw: 1.57, chat: [['Mangga manis, nasi goreng hangat. Petualang juga perlu makan.']] },
   { id: 'joko', name: 'Pak Joko', model: 'petani', at: [-262, 262], abs: true, yaw: 2.4, chat: [['Padi di teras atas sudah menguning. Sebentar lagi panen.'], ['Kuda di sabana itu tidak liar betul. Dekati pelan-pelan, mereka mau ditunggangi.']] },
-  { id: 'umar', name: 'Bang Umar', model: 'nelayan', at: [3.4, 124], yaw: -1.2, chat: [['Ombak di selatan tenang. Kalau badai datang, merapat dulu.'], ['Perahuku boleh kamu pakai. Asal jangan ditabrakkan ke karang.']] },
+  { id: 'umar', name: 'Bang Umar', model: 'nelayan', at: [3.4, 124], yaw: -1.2, chat: [['Ombak di selatan tenang. Kalau badai datang, merapat dulu.'], ['Perahuku boleh kamu pakai. Asal jangan ditabrakkan ke karang.'], ['Lihat riak yang berputar di air itu? Kawanan ikan. Duduk di tepinya, lempar kail, lalu tarik begitu pelampungnya tenggelam.']] },
   { id: 'laras', name: 'Laras', model: 'gadis', at: [6.5, -10], yaw: -0.6, chat: [['Tarian topeng tidak lengkap tanpa penabuh gong.'], ['Kata nenekku, Buto Kala dulu penjaga gunung. Ia lupa siapa dirinya.']] },
   { id: 'dimas', name: 'Dimas', model: 'bocah', at: [-24, 4], yaw: 0.4, roam: 9, chat: [['Aku mau bikin layangan yang lebih besar dari rumah!'], ['Kak, pernah lihat pulau yang melayang di dekat gunung?']] },
   { id: 'wati', name: 'Mak Wati', model: 'ibu', at: [22, -14], yaw: -2.2, roam: 5, chat: [['Air sumur ini tidak pernah kering, berkat Danau Wening di atas sana.']] },
@@ -193,4 +193,5 @@ export const LOADTIPS = [
   'Menghindar tepat sebelum terkena serangan akan melambatkan waktu.',
   'Kepulan asap api unggun ikut mengangkat layanganmu.',
   'Perahu ada di beberapa pantai. Cari tandanya di peta.',
+  'Riak yang berputar di air menandai kawanan ikan. Arwana emas hanya keluar malam hari.',
 ];

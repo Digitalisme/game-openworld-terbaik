@@ -1,3 +1,4 @@
+import { FISH } from '../data/ikan';
 import { FEATHERS, INTRO, LOADTIPS, QUESTS, SHOP, SHRINES, SHRINE_ORDER, SKILLS } from '../data/story';
 import type { Game } from '../game/game';
 import { freshSave, loadSave, storeSettings, type Save } from '../game/state';
@@ -327,8 +328,9 @@ export class Menu {
   private bag(box: HTMLElement): void {
     const g = this.g;
     const s = g.save;
-    const it = [['mangga', 'Mangga', 'Memulihkan 30 nyawa.'], ['nasi', 'Nasi goreng', 'Memulihkan 70 nyawa, serangan menguat dua menit.'], ['jamu', 'Jamu kuat', 'Stamina tidak berkurang satu menit.']];
-    box.innerHTML = `<h3>Bekal</h3><p>${s.kepeng} kepeng, ${s.feathers.length - s.offered} bulu Garuda siap dipersembahkan.</p><ul class="daftar b"></ul><h4>Jurus dari lentera</h4><ul class="daftar j"></ul><h4>Tubuh</h4><p>Nyawa ${s.hpMax}, stamina ${s.staMax}, keris diasah ${s.asah} kali.</p>`;
+    const it = [['mangga', 'Mangga', 'Memulihkan 30 nyawa.'], ['nasi', 'Nasi goreng', 'Memulihkan 70 nyawa, serangan menguat dua menit.'], ['ikan', 'Ikan bakar', 'Memulihkan 50 nyawa.'], ['jamu', 'Jamu kuat', 'Stamina tidak berkurang satu menit.']];
+    const log = s.fish ?? {};
+    box.innerHTML = `<h3>Bekal</h3><p>${s.kepeng} kepeng, ${s.feathers.length - s.offered} bulu Garuda siap dipersembahkan.</p><ul class="daftar b"></ul><h4>Jurus dari lentera</h4><ul class="daftar j"></ul><h4>Catatan ikan</h4><p>${Object.keys(log).length} dari ${FISH.length} jenis tertangkap. Cari riak yang berputar di laut, sungai, dan danau.</p><ul class="lentera-baris">${FISH.map((f) => `<li class="${log[f.id] ? 'nyala' : ''}">${icon('ikan', 28)}<br>${f.name}<br>${log[f.id] ? `${log[f.id]} cm` : f.night ? 'Malam' : f.water === 'laut' ? 'Laut' : 'Air tawar'}</li>`).join('')}</ul><h4>Tubuh</h4><p>Nyawa ${s.hpMax}, stamina ${s.staMax}, keris diasah ${s.asah} kali.</p>`;
     for (const [id, n, d] of it) {
       const c = s.items[id] ?? 0;
       const li = el('li', '', `<div class="baris"><div><b>${n} ×${c}</b><p>${d}</p></div></div>`);

@@ -23,6 +23,9 @@ Layangan adalah benda yang paling dekat dengan langit di masa kecil banyak orang
 | Bangunan: joglo, rumah gadang, rumah panggung, lumbung Sasak, candi bentar, dwarapala, penjor | Kepulauan khayalan yang jujur menyebut sumbernya, bukan "Asia" yang generik |
 | Musuh bertopeng dan buto | Tokoh cerita rakyat. Sosok suci seperti Barong dan Rangda sengaja tidak dijadikan musuh |
 | Langit kampung makin ramai layangan setiap lentera menyala | Kemajuan cerita terlihat di dunia, bukan hanya di angka |
+| Bunga padang berbentuk layangan kecil dan sewarna dalam satu kelompok | Motif yang sama dibawa sampai ke rumput; kelompok sewarna terbaca sebagai hamparan, bukan taburan acak |
+| Senja lebih terang daripada malam | Peralihan tidak boleh menjadi saat paling gelap, supaya medan tetap terbaca |
+| Tumbuhan di antara kamera dan tokoh menipis | Rimba boleh rapat tanpa pernah menyembunyikan tokohmu |
 | Pendaran hanya pada benda yang memang bercahaya: lentera, api, matahari, jurus | Cahaya adalah inti cerita, jadi tidak boleh dipakai sebagai hiasan antarmuka |
 | Ikon digambar sendiri dengan garis tegas | Bentuknya mengikuti benda di dunia: keris, mangga, gong, layangan, perahu cadik |
 | Musik pelog dan slendro yang disusun saat bermain | Gamelan berubah mengikuti tempat, waktu, dan bahaya |

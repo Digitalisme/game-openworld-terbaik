@@ -93,7 +93,9 @@ void main(){
     float s = dot(fr, aim) / al;
     vec3 off = fr - aim * s;
     // Yang jauh di bawah garis pandang, seperti batu di tanah, tidak menutupi apa-apa.
-    if (s < 0.94 && dz > smoothstep(0.30, 1.15, length(off)) + smoothstep(0.82, 0.94, s) + smoothstep(-0.45, -0.75, off.y)) discard;
+    float keep = smoothstep(0.30, mix(0.50, 1.15, sat(s)), length(off)) + smoothstep(0.82, 0.94, s) + smoothstep(-0.45, -0.75, off.y);
+    // Yang menempel di lensa hilang seluruhnya, bukan menjadi titik-titik besar.
+    if (s < 0.94 && dz > min(keep, smoothstep(0.7, 1.7, length(fr)))) discard;
   }
   #ifndef ROCK
   #ifdef A2C

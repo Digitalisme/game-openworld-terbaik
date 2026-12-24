@@ -27,6 +27,8 @@ export class Hero {
   private drawn = 0;
   private lastT = 0;
   private open = 0;
+  /** Gerakan khusus saat berdiri diam, misalnya duduk memancing: nama klip dan lajunya. */
+  act: [string, number] | null = null;
   hasSword = false;
   hasKite = false;
   readonly blade = new THREE.Vector3();
@@ -76,6 +78,7 @@ export class Hero {
     else if (anim === 3) rate = Math.max(0.8, sp / 8.5);
     else if (anim === 8) rate = Math.min(2.4, Math.hypot(pl[4], pl[5], pl[6]) / 2.0);
     else if (anim === 9) rate = 0.7 + sp * 0.12;
+    if (this.act && anim === 0) [clip, rate] = this.act;
     if (st === 10) {
       body.position.set(0, 0.70, 0.02);
       rate = 0.6 + sp * 0.11;

@@ -27,6 +27,7 @@ t_sistem c
 t_panel a
 t_panel b
 t_peta
+t_mancing
 t_misi mangga,kambing
 t_misi topeng
 t_misi naga,layang

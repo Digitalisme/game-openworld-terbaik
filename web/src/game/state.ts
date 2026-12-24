@@ -22,6 +22,8 @@ export interface Save {
   offered: number;
   kepeng: number;
   items: Record<string, number>;
+  /** Ukuran terbesar tiap jenis ikan yang pernah ditangkap, dalam sentimeter. */
+  fish: Record<string, number>;
   hp: number;
   hpMax: number;
   staMax: number;
@@ -53,7 +55,7 @@ export interface Settings {
 
 export const freshSave = (hero: 'raka' | 'sekar'): Save => ({
   v: 1, hero, pos: [-172, 0, 621, Math.PI], hour: 7.4, shrines: [], passed: [], towers: [], chests: [], campChests: [], camps: [], feathers: [], offered: 0, kepeng: 0,
-  items: { mangga: 1, nasi: 0, jamu: 0 }, hp: 100, hpMax: 100, staMax: 100, asah: 0, quests: {}, tracked: 'utama', horse: false, regions: [], finale: false, play: 0, skill: 0, lessons: [], treasure: false,
+  items: { mangga: 1, nasi: 0, jamu: 0 }, fish: {}, hp: 100, hpMax: 100, staMax: 100, asah: 0, quests: {}, tracked: 'utama', horse: false, regions: [], finale: false, play: 0, skill: 0, lessons: [], treasure: false,
   jid: Math.random().toString(36).slice(2, 12), at: Date.now(),
 });
 export const defaultSettings: Settings = { quality: '', scale: 1, sens: 1, invertY: false, music: 0.55, sfx: 0.9, vibrate: true, minimap: true, fps: false };
