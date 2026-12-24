@@ -34,3 +34,23 @@ Gerak antarmuka hanya dipakai untuk memberi tahu: benda masuk, tempat baru, baha
 ## Kontras
 
 Teks panel: tinta di atas kertas. Teks di atas dunia: krem dengan bayangan tinta. Tombol utama: krem `#fff6e4` di atas merah `#b23325`.
+
+## Gerbang akhir
+
+Pemeriksaan sebelum diserahkan. Semua baris harus LULUS, dan setiap LULUS menyebut buktinya.
+
+| Pemeriksaan | Hasil | Bukti |
+| --- | --- | --- |
+| Teks | LULUS | Tidak ada tanda pisah panjang, emoji, atau kata promosi; ajakan utama berbunyi "Mulai petualangan" |
+| Ponsel | LULUS | `t_sentuh` di 844×390 dan 390×844 dengan sentuhan ganda sungguhan; tidak ada panel yang meluber, target sentuh 44 px |
+| Angka dan klaim | LULUS | Angka di README dihitung dari data dunia; laju gambar perangkat sungguhan ditulis apa adanya: belum diukur |
+| Kontras | LULUS | 15 pasangan warna dihitung; terendah 4,76:1 (teks tombol utama saat disorot) |
+| Setiap kontrol bekerja | LULUS | `t_setelan`, `t_panel`, `t_peta`, `t_stik`, dan `t_sentuh` menekan semua tombol, isian, dan pin |
+| Keadaan kosong, memuat, dan gagal | LULUS | Daftar misi kosong, layar muat berprogres, pesan tanpa WebGL 2, berkas gagal diunduh, dan grafis terputus |
+| Papan ketik dan stik | LULUS | Fokus selalu terlihat, Escape atau B menutup panel, seluruh menu bisa dilalui tanpa mouse |
+| Gerak | LULUS | `prefers-reduced-motion` mematikan animasi panel, guncangan kamera, dan tarikan lensa; permainan bisa dijeda kapan saja |
+| Halaman | LULUS | `lang="id"`, judul, dan `main` ada; perbesaran halaman tidak dikunci |
+| Aset | LULUS | Pemilik proyek menyerahkan semua keputusan; seluruh logo, tokoh, dan suara dibuat sendiri |
+| Pendaran, bayangan, gradasi | LULUS | Hanya pada benda bercahaya di dunia dan peneduh teks di layar judul; panel polos |
+| Kehidupan | LULUS | ENERGY 3, RHYTHM 2, MOTION 2; motif layangan muncul di logo, penanda, slot jurus, pin, dan langit kampung |
+| Uji logo ditukar | LULUS | Penjor, joglo, rumah gadang, topeng, dan gamelan tetap menunjuk ke tempat ini, bukan ke game lain |
