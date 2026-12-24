@@ -39,6 +39,7 @@ jobs:
 
   komputer:
     needs: web
+    if: false
     runs-on: ${{ matrix.mesin }}
     timeout-minutes: 30
     strategy:

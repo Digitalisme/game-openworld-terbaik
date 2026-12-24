@@ -70,6 +70,10 @@ const js = (expression) => new Promise((ok, no) => {
   jawab.set(id, (d) => (d.error || d.result.exceptionDetails ? no(new Error(JSON.stringify(d.error ?? d.result.exceptionDetails).slice(0, 800))) : ok(d.result.result.value)));
   ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
 });
+/** Gambar satu bingkai dan tunggu sampai benar-benar tampil; penggambar emulator lambat. */
+const digambar = async () => {
+  await js('nusa.run(0.034, 0.034, true).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => r(true), 2500)))))');
+};
 const mulai = Date.now();
 const siap = await sampai(300, () => js('window.failed ? String(window.failed) : !!window.ready').catch(() => null));
 cek('dunia termuat', siap === true, `${((Date.now() - mulai) / 1000).toFixed(0)} detik ${siap === true ? '' : siap}`);
@@ -111,9 +115,14 @@ const jarak = () => js(`Math.hypot(nusa.game.pos.x - ${awal[0]}, nusa.game.pos.z
 cek('stik menggerakkan tokoh', !!(await sampai(15, async () => (await jarak()) > 3)), `${(await jarak()).toFixed(1)} m`);
 gerak(3, 1, 0, 3, 2, 0, 3, 9, 0);
 await tidur(300);
-await js('nusa.run(0.034, 0.034, true)');
-await tidur(800);
+await digambar();
 layar('2-kampung');
+// Ponsel diputar mendatar: permainannya ikut, tanpa dimuat ulang.
+sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1');
+cek('ikut berputar mendatar', !!(await sampai(15, () => js('innerWidth > innerHeight && !!window.nusa'))), await js('`${innerWidth}x${innerHeight}`'));
+await js('(nusa.game.ui.clear(), nusa.inp.use("touch"), nusa.game.refreshTouch(), true)');
+await digambar();
+layar('2-mendatar');
 u.stdin.end();
 cek('stik dicabut menjeda permainan', !!(await sampai(12, () => js('navigator.getGamepads()[0] === null && nusa.game.ui.open'))));
 
