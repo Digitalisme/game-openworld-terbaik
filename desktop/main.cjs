@@ -1,6 +1,6 @@
 'use strict';
 // Pembungkus komputer untuk Layang Nusa: satu jendela, berkas game dari dalam aplikasi, tanpa internet.
-const { app, BrowserWindow, Menu, ipcMain, powerSaveBlocker, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, powerSaveBlocker, protocol, screen, session, shell } = require('electron');
 const { mkdirSync, promises: fs, readFileSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 
@@ -18,6 +18,8 @@ app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // Komputer tanpa kartu grafis tetap bisa bermain lewat penggambar perangkat lunak. Isinya hanya berkas game sendiri.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+// Game ini tidak memerlukan internet, jadi layanan latar Chromium ikut dimatikan.
+for (const s of ['disable-background-networking', 'disable-component-update', 'disable-domain-reliability', 'no-pings']) app.commandLine.appendSwitch(s);
 if (UJI) {
   app.setPath('userData', path.join(UJI, 'data'));
   if (process.platform !== 'darwin') app.commandLine.appendSwitch('use-angle', 'swiftshader');
@@ -59,7 +61,9 @@ function buka() {
   win = new BrowserWindow({
     width: UJI ? 1280 : Math.max(640, j.width ?? 1280), height: UJI ? 720 : Math.max(360, j.height ?? 720), x: j.x, y: j.y,
     minWidth: 640, minHeight: 360, useContentSize: !!UJI,
-    title: 'Layang Nusa', backgroundColor: '#14212b', show: false, fullscreen: j.penuh, autoHideMenuBar: true,
+    title: 'Layang Nusa', backgroundColor: '#14212b', show: false, autoHideMenuBar: true,
+    // Di macOS layar penuh berupa ruang tersendiri, jadi baru diminta setelah jendelanya tampil.
+    fullscreen: j.penuh && process.platform !== 'darwin',
     ...(process.platform === 'linux' ? { icon: path.join(__dirname, 'ikon.png') } : {}),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
@@ -67,6 +71,7 @@ function buka() {
   win.once('ready-to-show', () => {
     if (j.maks && !j.penuh) win.maximize();
     win.show();
+    if (j.penuh && process.platform === 'darwin') win.setFullScreen(true);
   });
   win.on('close', simpanJendela);
   win.on('closed', () => (win = null));
@@ -140,8 +145,7 @@ async function uji(win) {
   const jepret = async (n) => {
     // Beri waktu layar muat memudar dan bingkai terakhir sampai ke layar.
     await new Promise((r) => setTimeout(r, 1300));
-    await js('nusa.run(0.034, 0.034, true)');
-    await new Promise((r) => setTimeout(r, 400));
+    await js('nusa.run(0.034, 0.034, true).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 400)))))');
     const g = await isi.capturePage();
     await fs.writeFile(path.join(UJI, `${n}.png`), g.toPNG());
     await fs.writeFile(path.join(UJI, `${n}-kecil.jpg`), g.resize({ width: 720 }).toJPEG(62));
@@ -169,6 +173,10 @@ async function uji(win) {
   await jepret('2-kampung');
   const foto = await js("nusaKomputer.foto('uji-foto.jpg', new Uint8Array([255, 216, 255, 217]).buffer)");
   // Animasi layar penuh di macOS memakan waktu, jadi ditunggu sampai benar-benar masuk.
+  app.focus({ steal: true });
+  win.focus();
+  const kejadian = [];
+  for (const n of ['enter-full-screen', 'leave-full-screen', 'focus', 'blur']) win.on(n, () => kejadian.push(n));
   await js('nusaKomputer.penuh(true)');
   for (let i = 0; i < 40 && !win.isFullScreen(); i++) await new Promise((r) => setTimeout(r, 250));
   const penuh = win.isFullScreen();
@@ -178,7 +186,7 @@ async function uji(win) {
   if (!foto) galat.push('foto tidak tersimpan');
   if (!penuh) galat.push('layar penuh tidak aktif');
   if (!menu.includes('Keluar dari permainan')) galat.push('tombol keluar tidak ada');
-  selesai({ siap, detik, sistem: `${process.platform} ${process.arch}`, chrome: process.versions.chrome, electron: process.versions.electron, versi: app.getVersion(), gpu, menu, jalan, foto, penuh, galat });
+  selesai({ siap, detik, sistem: `${process.platform} ${process.arch}`, chrome: process.versions.chrome, electron: process.versions.electron, versi: app.getVersion(), gpu, menu, jalan, foto, penuh, kejadian, layar: screen.getPrimaryDisplay().size, galat });
 }
 
 if (!UJI && !app.requestSingleInstanceLock()) app.quit();
@@ -190,6 +198,9 @@ else {
   app.on('window-all-closed', () => app.quit());
   void app.whenReady().then(() => {
     protocol.handle('nusa', berkas);
+    // Tanpa ini Electron mengunduh kamus ejaan dari internet pada kali pertama dibuka.
+    session.defaultSession.setSpellCheckerEnabled(false);
+    session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_, jawab) => jawab({ cancel: true }));
     session.defaultSession.setPermissionRequestHandler((_, izin, jawab) => jawab(['pointerLock', 'fullscreen', 'keyboardLock'].includes(izin)));
     Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { label: 'Jendela', submenu: [{ role: 'togglefullscreen' }, { role: 'minimize' }, { role: 'close' }] }]) : null);
     buka();
