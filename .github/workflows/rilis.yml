@@ -100,9 +100,11 @@ jobs:
         timeout-minutes: 12
         run: |
           v=$(node -p "require('./desktop/package.json').version")
-          xvfb-run -a "desktop/hasil/LayangNusa-$v-Linux.AppImage" "--uji=$PWD/uji/appimage"
-          sudo apt-get update -qq && sudo apt-get install -y -qq "./desktop/hasil/LayangNusa-$v-Linux.deb" > /dev/null
-          xvfb-run -a layang-nusa "--uji=$PWD/uji/deb"
+          sudo apt-get update -qq && sudo apt-get install -y -qq openbox "./desktop/hasil/LayangNusa-$v-Linux.deb" > /dev/null
+          # Layar penuh diatur oleh pengelola jendela, jadi layar tiruannya juga perlu satu.
+          jalankan() { xvfb-run -a -s '-screen 0 1280x800x24' bash -c 'openbox & exec "$@"' _ "$@"; }
+          jalankan "desktop/hasil/LayangNusa-$v-Linux.AppImage" "--uji=$PWD/uji/appimage"
+          jalankan layang-nusa "--uji=$PWD/uji/deb"
       - name: Gambar kecil ke log # SEMENTARA
         if: always()
         run: for f in uji/*/*-kecil.jpg; do echo "GAMBAR $f $(base64 < "$f" | tr -d '\r\n')"; done
@@ -128,7 +130,16 @@ jobs:
   android:
     needs: web
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 35, gpu: swangle_indirect }
+          - { api: 35, gpu: lavapipe }
+          - { api: 35, gpu: guest }
+          - { api: 34, gpu: swiftshader_indirect }
+          - { api: 33, gpu: swiftshader_indirect }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -143,7 +154,7 @@ jobs:
         working-directory: android
       - name: Siapkan emulator
         env:
-          CITRA: system-images;android-35;google_apis;x86_64
+          CITRA: system-images;android-${{ matrix.api }};google_apis;x86_64
           # Tanpa ini avdmanager dan emulator memakai folder yang berbeda di mesin Actions.
           ANDROID_AVD_HOME: /home/runner/.android/avd
         run: |
@@ -153,7 +164,7 @@ jobs:
           alat="$ANDROID_HOME/cmdline-tools/latest/bin"
           (yes || true) | "$alat/sdkmanager" --install "$CITRA" emulator platform-tools > /dev/null
           echo no | "$alat/avdmanager" create avd -n uji -k "$CITRA" -d pixel_6 > /dev/null
-          nohup "$ANDROID_HOME/emulator/emulator" -avd uji -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -camera-front none -memory 3072 > emulator.log 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd uji -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -camera-front none -memory 3072 > emulator.log 2>&1 &
           adb="$ANDROID_HOME/platform-tools/adb"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           # Berhenti begitu emulatornya mati, jangan menunggu sampai batas waktu.
@@ -176,14 +187,14 @@ jobs:
           cp android/build/outputs/apk/release/layang-nusa-release.apk "LayangNusa-$v-Android.apk"
       - uses: actions/upload-artifact@v6
         with:
-          name: paket-android
+          name: paket-android-${{ matrix.api }}-${{ matrix.gpu }}
           path: LayangNusa-*.apk
           if-no-files-found: error
           retention-days: 3
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: uji-android
+          name: uji-android-${{ matrix.api }}-${{ matrix.gpu }}
           path: |
             uji/android
             emulator.log
