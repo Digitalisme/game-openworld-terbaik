@@ -95,7 +95,7 @@ pub mod shot {
 }
 
 fn is_enemy(k: u8) -> bool {
-    k >= kind::TOPENG && k <= kind::KALA
+    (kind::TOPENG..=kind::KALA).contains(&k)
 }
 
 impl Ent {
@@ -400,12 +400,11 @@ impl Swarm {
                         s.v = (s.v + aim.norm() * (sp * 1.2 * dt)).norm() * sp;
                     }
                     s.p += s.v * dt;
-                    if (pl.p + V3::UP * 0.8 - s.p).len() < s.r + 0.45 {
-                        if pl.damage(c, s.p, s.dmg, 5.0) || pl.inv <= 0.0 {
+                    if (pl.p + V3::UP * 0.8 - s.p).len() < s.r + 0.45
+                        && (pl.damage(c, s.p, s.dmg, 5.0) || pl.inv <= 0.0) {
                             c.emit(ev::FIRE_HIT, s.p, 0.0, 0.0);
                             return false;
                         }
-                    }
                     if s.p.y < c.env.w.height(s.p.x, s.p.z) || c.env.col.sphere(s.p, 0.2).is_some() {
                         c.emit(ev::FIRE_HIT, s.p, 0.0, 0.0);
                         return false;
@@ -444,11 +443,10 @@ impl Swarm {
                     let old = s.r;
                     s.r += s.v.x * dt;
                     let d = (pl.p - s.p).hlen();
-                    if d > old - 0.7 && d < s.r + 0.2 && pl.p.y < s.p.y + 0.55 && s.hits.is_empty() {
-                        if pl.damage(c, s.p, s.dmg, 8.0) {
+                    if d > old - 0.7 && d < s.r + 0.2 && pl.p.y < s.p.y + 0.55 && s.hits.is_empty()
+                        && pl.damage(c, s.p, s.dmg, 8.0) {
                             s.hits.push(0);
                         }
-                    }
                 }
             }
             true
@@ -498,7 +496,7 @@ fn enemy(e: &mut Ent, c: &mut Ctx, pl: &mut Player, tokens: &mut i32, alerted: &
                 e.face(pl.p, if e.kind == BUTO { 3.2 } else { 8.0 }, dt);
                 if e.kind == API {
                     let want = if hd < 6.5 { -1.0 } else if hd > 13.0 { 1.0 } else { 0.0 };
-                    let side = v3(dir.z, 0.0, -dir.x) * if e.id % 2 == 0 { 0.5 } else { -0.5 };
+                    let side = v3(dir.z, 0.0, -dir.x) * if e.id.is_multiple_of(2) { 0.5 } else { -0.5 };
                     e.go((dir * want + side).norm(), run * if want == 0.0 { 0.4 } else { 1.0 }, dt);
                     if e.cool <= 0.0 && hd < 19.0 {
                         e.set(Es::Windup);
@@ -507,7 +505,7 @@ fn enemy(e: &mut Ent, c: &mut Ctx, pl: &mut Player, tokens: &mut i32, alerted: &
                 } else if hd > reach {
                     // Menunggu giliran sambil mengitari pemain.
                     let wait = (*tokens <= 0 || e.cool > 0.0) && hd < reach + 3.2;
-                    let side = v3(dir.z, 0.0, -dir.x) * if e.id % 2 == 0 { 1.0 } else { -1.0 };
+                    let side = v3(dir.z, 0.0, -dir.x) * if e.id.is_multiple_of(2) { 1.0 } else { -1.0 };
                     let ahead = e.p + (if wait { side } else { dir }) * 1.6;
                     let drop = c.env.w.height(e.p.x, e.p.z) - c.env.w.height(ahead.x, ahead.z);
                     if drop > 3.5 {

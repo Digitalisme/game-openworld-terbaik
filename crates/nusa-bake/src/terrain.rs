@@ -20,7 +20,6 @@ pub const JUNGLE: (f32, f32) = (570.0, 120.0);
 pub const SAVANA: (f32, f32) = (-690.0, -40.0);
 pub const KABUT: (f32, f32) = (1090.0, -720.0);
 pub const NAGA: (f32, f32) = (-1060.0, 800.0);
-pub const MERCU: (f32, f32) = (980.0, 830.0);
 
 /// (x, z, rx, rz, rotasi derajat) dari gumpalan penyusun pulau.
 const LAND: &[(f32, f32, f32, f32, f32)] = &[

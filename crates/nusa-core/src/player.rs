@@ -703,8 +703,8 @@ impl Player {
         }
         let above = self.p.y - c.env.floor(self.p, 0.2, 3.0).map_or(-1e9, |f| f.0);
         self.want_kite = if i.btn & B_JUMP != 0 && self.t > 0.09 { 0.45 } else { self.want_kite - dt };
-        if self.want_kite > 0.0 {
-            if self.can_glide && !self.tired && above > 1.15 {
+        if self.want_kite > 0.0
+            && self.can_glide && !self.tired && above > 1.15 {
                 self.want_kite = 0.0;
                 self.buffer = 0.0;
                 self.set(St::Glide);
@@ -713,7 +713,6 @@ impl Player {
                 c.emit(ev::GLIDE_ON, self.p, 0.0, 0.0);
                 return;
             }
-        }
         if i.btn & B_ATTACK != 0 && above > 2.2 {
             self.plunge = true;
             self.air_y = self.p.y;

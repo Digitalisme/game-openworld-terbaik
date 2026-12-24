@@ -17,7 +17,10 @@ pub fn hash01(x: i32, y: i32, s: u32) -> f32 {
     (hash2(x, y, s) >> 8) as f32 * (1.0 / 16777216.0)
 }
 
+// Nilai ini dikunci: dunia yang sudah dipanggang bergantung pada angka persisnya.
+#[allow(clippy::approx_constant)]
 const GX: [f32; 8] = [1.0, -1.0, 0.0, 0.0, 0.7071, -0.7071, 0.7071, -0.7071];
+#[allow(clippy::approx_constant)]
 const GY: [f32; 8] = [0.0, 0.0, 1.0, -1.0, 0.7071, 0.7071, -0.7071, -0.7071];
 
 #[inline(always)]
