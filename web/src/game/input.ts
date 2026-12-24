@@ -58,6 +58,7 @@ export class Input {
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement) {
         this.locked = performance.now();
+        this.refused = 0;
         return;
       }
       if (!this.quiet && !this.menu) {
@@ -74,7 +75,7 @@ export class Input {
     canvas.addEventListener('mousedown', (e) => {
       if (this.menu) return;
       this.use('kb');
-      if (document.pointerLockElement !== canvas) this.grab();
+      if (document.pointerLockElement !== canvas && !this.loose) this.grab(true);
       else {
         this.btn |= 1 << e.button;
         if (e.button === 0) this.hits.add('attack');
@@ -105,14 +106,23 @@ export class Input {
     });
   }
 
-  grab(): void {
+  /** `click` bila berasal dari klik pemain; hanya penolakan semacam itu yang berarti kunci kursor memang dilarang. */
+  grab(click = false): void {
+    if (this.loose) return;
+    const no = () => {
+      if (click && ++this.refused > 1) this.loose = true;
+    };
     try {
       const r = this.canvas.requestPointerLock?.() as unknown as Promise<void> | undefined;
-      r?.catch?.(() => {});
+      if (r?.catch) r.catch(no);
+      else if (!this.canvas.requestPointerLock) no();
     } catch {
-      /* Ditolak di dalam bingkai: geser sambil menahan tombol tetap bisa. */
+      no();
     }
   }
+  /** Kunci kursor dilarang (misalnya di dalam bingkai): kamera diputar dengan menyeret, klik kiri tetap menyerang. */
+  private loose = false;
+  private refused = 0;
   /** Lepas kursor atas kemauan permainan sendiri, bukan karena pemain menekan Esc. */
   free(): void {
     if (!document.pointerLockElement) return;

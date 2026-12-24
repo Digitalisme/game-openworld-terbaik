@@ -22,6 +22,12 @@ await p.getByRole('button', { name: 'Mulai petualangan' }).click(); await run(0.
 for (let i = 0; i < 9 && (await p.locator('.cerita button').count()); i++) { await p.locator('.cerita button').click(); await run(0.1); }
 await p.evaluate(() => nusa.inp.keys.add('KeyW')); await run(2); await p.evaluate(() => { nusa.inp.keys.clear(); nusa.inp.press('attack'); }); await run(0.5);
 ok('bisa bermain', await p.evaluate(() => nusa.game.mode === 'main' && Math.hypot(nusa.game.pos.x + 172, nusa.game.pos.z - 621) > 4));
+// Kunci kursor ditolak: dua klik pertama gagal mengunci, sesudahnya menyeret memutar kamera dan klik menyerang.
+await p.evaluate(() => { nusa.game.save.quests.utama = { step: 0, n: 0, done: false }; nusa.game.stats(); });
+for (let i = 0; i < 2; i++) { await p.mouse.click(240, 120); await p.waitForTimeout(40); await run(0.05); }
+const y0 = await p.evaluate(() => nusa.game.cam.yaw); await p.mouse.move(200, 120); await p.mouse.down(); await p.mouse.move(280, 124, { steps: 6 }); await run(0.1); await p.mouse.up();
+ok('menyeret memutar kamera', Math.abs((await p.evaluate(() => nusa.game.cam.yaw)) - y0) > 0.08); await run(1.2);
+await p.mouse.down(); await run(0.1); ok('klik menyerang', await p.evaluate(() => nusa.game.pl[7] === 6)); await p.mouse.up(); await run(0.8);
 await p.evaluate(() => { nusa.game.save.kepeng = 88; nusa.game.onPause('misi'); }); await run(0.1); await p.getByRole('button', { name: 'Simpan dan keluar' }).click(); await run(0.2);
 await p.getByRole('button', { name: /^Lanjutkan/ }).click(); await run(0.3); ok('kemajuan bertahan di memori', await p.evaluate(() => nusa.game.save.kepeng === 88));
 await p.evaluate(() => { nusa.inp.use('touch'); nusa.inp.rumble(1, 1, 100); }).catch((e) => ok('getar ditolak dengan tenang', false, e.message.slice(0, 80)));
