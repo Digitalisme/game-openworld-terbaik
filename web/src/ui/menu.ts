@@ -255,7 +255,6 @@ export class Menu {
       b.textContent = s.tracked === q.id ? 'Sedang diikuti' : 'Ikuti misi ini';
       b.onclick = () => {
         s.tracked = q.id;
-        g.waypoint = null;
         this.quests(box);
       };
       $('.baris', li).append(b);
@@ -295,14 +294,14 @@ export class Menu {
     const g = this.g;
     const s = g.save;
     box.classList.add('rapat');
-    box.innerHTML = `<div class="peta"><div class="kanvas"><img src="${g.eng.mapImg.src}" alt="Peta Kepulauan Nusa" width="1024" height="1024"></div><div class="info"><p>Pilih lentera menyala atau menara berpanji untuk berpindah ke sana.</p></div></div>`;
+    box.innerHTML = `<div class="peta"><div class="kanvas"><img src="${g.eng.mapImg.src}" alt="Peta Kepulauan Nusa" width="1024" height="1024"></div><div class="info"><p>Pilih lentera menyala atau menara berpanji untuk berpindah ke sana. Ketuk tempat lain untuk memasang tanda.</p></div></div>`;
     const peta = $('.peta', box);
     const kv = $('.kanvas', box);
     const info = $('.info', box);
-    let z = Math.max(0.55, Math.min(1.1, peta.clientWidth / 900));
+    let z = 1;
     const U = (x: number) => (x + 1536) / 3;
-    let ox = peta.clientWidth / 2 - U(g.pos.x) * z;
-    let oy = peta.clientHeight / 2 - U(g.pos.z) * z;
+    let ox = 0;
+    let oy = 0;
     const pins: HTMLElement[] = [];
     const place = () => {
       const w = peta.clientWidth;
@@ -377,6 +376,10 @@ export class Menu {
       const on = g.lit(id);
       pin(x, zz, 'lentera', on ? 'nyala' : '', SHRINES[id].name, () => say(SHRINES[id].name, on ? `Menyala di ${SHRINES[id].place}.` : `Ujian: ${SHRINES[id].trial}. Hadiah: ${SHRINES[id].gift}.`, on ? [['Pergi ke sini', travel(x + 10.8, y + 0.2, zz + 3)]] : [['Pasang tanda', mark(x, zz)]]));
     }
+    if (g.waypoint) pin(g.waypoint.x, g.waypoint.z, 'misi', 'tanda', 'Tanda petamu', () => say('Tanda petamu', 'Ditandai biru di layar dan peta kecil.', [['Hapus tanda', () => {
+      g.waypoint = null;
+      this.map(box, close);
+    }]]));
     const o = g.objective();
     if (o.at) pin(o.at.x, o.at.z, 'misi', 'misi-pin', `Tujuan: ${o.title}`, () => say(o.title, o.text, []));
     pin(g.pos.x, g.pos.z, 'lompat', 'aku', 'Posisimu', () => say('Kamu di sini', '', []));
@@ -387,10 +390,25 @@ export class Menu {
       t.style.top = `${U(zz)}px`;
       kv.append(t);
     }
-    place();
+    // Ukuran baru diketahui setelah panel terpasang; pusatkan pada pemain saat itu juga.
+    let siap = false;
+    new ResizeObserver(() => {
+      const [w, h] = [peta.clientWidth, peta.clientHeight];
+      if (!w) return;
+      if (!siap) {
+        siap = true;
+        z = Math.max(0.62, Math.min(1.1, w / 900));
+        ox = w / 2 - U(g.pos.x) * z;
+        oy = h / 2 - U(g.pos.z) * z;
+      }
+      place();
+    }).observe(peta);
     const pts = new Map<number, { x: number; y: number }>();
+    // Ketukan tanpa geseran memilih titik bebas untuk dipasangi tanda.
+    let ketuk: { x: number; y: number } | null = null;
     peta.addEventListener('pointerdown', (e) => {
       if ((e.target as HTMLElement).closest('button, .info')) return;
+      ketuk = pts.size ? null : { x: e.clientX, y: e.clientY };
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       peta.setPointerCapture(e.pointerId);
     });
@@ -406,6 +424,7 @@ export class Menu {
     peta.addEventListener('pointermove', (e) => {
       const q = pts.get(e.pointerId);
       if (!q) return;
+      if (ketuk && Math.hypot(e.clientX - ketuk.x, e.clientY - ketuk.y) > 8) ketuk = null;
       if (pts.size === 2) {
         const o2 = [...pts.entries()].find(([k]) => k !== e.pointerId)![1];
         const a = Math.hypot(q.x - o2.x, q.y - o2.y);
@@ -419,7 +438,21 @@ export class Menu {
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     });
     const up = (e: PointerEvent) => pts.delete(e.pointerId);
-    peta.addEventListener('pointerup', up);
+    peta.addEventListener('pointerup', (e) => {
+      up(e);
+      if (!ketuk) return;
+      ketuk = null;
+      const r = peta.getBoundingClientRect();
+      const x = ((e.clientX - r.left - ox) / z) * 3 - 1536;
+      const zz = ((e.clientY - r.top - oy) / z) * 3 - 1536;
+      if (Math.abs(x) > 1536 || Math.abs(zz) > 1536) return;
+      kv.querySelector('.titik')?.remove();
+      const t = el('span', 'titik');
+      t.style.left = `${U(x)}px`;
+      t.style.top = `${U(zz)}px`;
+      kv.append(t);
+      say('Titik pilihanmu', `${Math.round(Math.hypot(x - g.pos.x, zz - g.pos.z))} meter dari tempatmu berdiri.`, [['Pasang tanda', mark(x, zz)]]);
+    });
     peta.addEventListener('pointercancel', up);
     peta.addEventListener('wheel', (e) => (e.preventDefault(), zoom(e.deltaY < 0 ? 1.18 : 0.85, e.clientX, e.clientY)), { passive: false });
     // Fokus keyboard/stik menggeser peta ke pin yang dipilih.

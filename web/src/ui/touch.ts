@@ -165,7 +165,7 @@ export class Touch {
       j.dataset.i = s.icon;
       j.innerHTML = `${icon(s.icon, 32)}<span class="dingin"></span>`;
       j.setAttribute('aria-label', `Pakai jurus ${s.skill}`);
-      this.btn.ganti.innerHTML = icon('guling', 20);
+      this.btn.ganti.innerHTML = icon('tukar', 21);
     }
     j.querySelector<HTMLElement>('.dingin')?.style.setProperty('--d', `${Math.round(s.cool * 100)}%`);
     this.btn.makan.hidden = s.food <= 0;

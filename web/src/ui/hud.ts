@@ -21,7 +21,7 @@ export const keycap = (inp: Input, a: Parameters<typeof glyph>[1]): string => `<
 export interface Marker {
   x: number;
   y: number;
-  kind: 'misi' | 'titipan' | 'musuh' | 'waspada' | 'kunci' | 'teks';
+  kind: 'misi' | 'titipan' | 'tanda' | 'musuh' | 'waspada' | 'kunci' | 'teks';
   text?: string;
   v?: number;
   off?: boolean;
@@ -202,8 +202,7 @@ export class Hud {
     for (const m of list) {
       c.save();
       c.translate(m.x, m.y);
-      if (m.kind === 'misi' || m.kind === 'titipan') {
-        const main = m.kind === 'misi';
+      if (m.kind === 'misi' || m.kind === 'titipan' || m.kind === 'tanda') {
         // Layangan kecil sebagai penunjuk tujuan.
         if (m.off) c.rotate(m.ang ?? 0);
         c.beginPath();
@@ -212,8 +211,8 @@ export class Hud {
         c.lineTo(0, -13);
         c.lineTo(-10, -3);
         c.closePath();
-        c.fillStyle = main ? '#b23325' : '#e3ad45';
-        c.strokeStyle = '#f3e7cd';
+        c.fillStyle = m.kind === 'misi' ? '#b23325' : m.kind === 'tanda' ? '#9fdbe4' : '#e3ad45';
+        c.strokeStyle = m.kind === 'tanda' ? '#14212b' : '#f3e7cd';
         c.lineWidth = 2.5;
         c.fill();
         c.stroke();

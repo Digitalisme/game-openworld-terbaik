@@ -1357,7 +1357,6 @@ export class Game {
     if (!S.quests.utama) return { title: 'Pagi di Kampung Muara', text: 'Temui Kakek Wira di dekat rak layangan', at: this.npcAt('kakek').add(V(0, 2, 0)), main: true };
     let q = QUESTS.find((x) => x.id === S.tracked && S.quests[x.id] && !S.quests[x.id].done);
     if (!q) q = QUESTS.find((x) => S.quests[x.id] && !S.quests[x.id].done);
-    if (this.waypoint && !q) return { title: 'Tanda di peta', text: '', at: V(this.waypoint.x, this.core.height(this.waypoint.x, this.waypoint.z) + 3, this.waypoint.z), main: false };
     if (!q) return { title: 'Kepulauan Nusa', text: `Bulu Garuda ${S.feathers.length} dari ${FEATHERS.length}`, at: null, main: false };
     const s = S.quests[q.id];
     const st = q.steps[s.step];
@@ -1384,8 +1383,7 @@ export class Game {
           near = x;
         }
       }
-      if (this.waypoint) at = V(this.waypoint.x, this.core.height(this.waypoint.x, this.waypoint.z) + 3, this.waypoint.z);
-      else if (near) at = sh(near);
+      if (near) at = sh(near);
       text = `${st.text} (${st.n - left.length} dari ${st.n})`;
       if (near && bd < 130) text = this.trials.hint(near) || SHRINES[near].trial;
     } else if (st.k === 'collect') text = `${st.text} (${Math.min(st.n, S.items[st.item] ?? 0)} dari ${st.n})`;
@@ -1582,6 +1580,18 @@ export class Game {
       const q = this.project(o.at);
       if (dist! > 9 || q.off) M.push({ x: q.x, y: q.y, kind: o.main ? 'misi' : 'titipan', off: q.off, ang: q.ang, text: dist! > 12 ? `${Math.round(dist!)} m` : '' });
     }
+    // Tanda dari peta: berdiri sendiri di samping tujuan misi, hilang saat dicapai.
+    const wp = this.waypoint;
+    if (wp) {
+      const d = Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z);
+      if (d < 12) {
+        this.waypoint = null;
+        this.hud.toast('Kamu sampai di tanda petamu', 'misi');
+      } else {
+        const q = this.project(V(wp.x, Math.max(0, this.core.height(wp.x, wp.z)) + 3, wp.z));
+        M.push({ x: q.x, y: q.y, kind: 'tanda', off: q.off, ang: q.ang, text: `${Math.round(d)} m` });
+      }
+    }
     for (const v of this.crew.views.values()) {
       const d = v.pos.distanceTo(this.pos);
       if (v.kind === KIND.WARGA) {
@@ -1631,6 +1641,7 @@ export class Game {
       }
       if (this.treasure) for (const p of this.treasures()) pins.push({ ...p, c: '#e3ad45' });
       if (o.at) pins.push({ x: o.at.x, z: o.at.z, c: o.main ? '#d8523f' : '#e3ad45', i: 'misi', edge: true });
+      if (this.waypoint) pins.push({ ...this.waypoint, c: '#9fdbe4', i: 'misi', edge: true });
       const range = st === 12 ? 420 : st === 2 || st >= 10 ? 230 : 135;
       hud.minimap(this.eng.mapImg, this.pos.x, this.pos.z, this.cam.yaw, this.pl[3], pins, range);
     }

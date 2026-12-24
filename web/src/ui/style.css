@@ -81,7 +81,7 @@ ul, ol { list-style: none; }
 .stamina i::after { content: ''; position: absolute; inset: 0; background: var(--warna, #8ecb5a); transform: scale(var(--k, 1)); }
 .stamina.lelah i { --warna: #d8523f; }
 .prompt { position: absolute; left: 50%; bottom: calc(20% + var(--sab)); transform: translateX(-50%); background: #14212be6; padding: 9px 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; text-shadow: none; border-bottom: 3px solid var(--emas); white-space: nowrap; }
-.petunjuk { position: absolute; left: 50%; bottom: calc(11% + var(--sab)); transform: translateX(-50%); font-weight: 700; font-size: 17px; text-align: center; width: max-content; max-width: min(560px, 80vw); }
+.petunjuk { position: absolute; left: 50%; bottom: calc(11% + var(--sab)); transform: translateX(-50%); font-weight: 700; font-size: 17px; text-align: center; width: max-content; max-width: min(560px, 80vw); background: #14212bc7; padding: 7px 16px; text-shadow: none; }
 body.sentuh .petunjuk { bottom: auto; top: 58%; max-width: 44vw; font-size: 16px; }
 .layar .petunjuk { opacity: 0; }
 .kunci { display: inline-grid; place-items: center; min-width: 27px; height: 27px; padding: 0 7px; background: var(--kertas); color: var(--tinta); font-weight: 800; font-size: 14px; text-shadow: none; border-radius: 3px; }
@@ -172,6 +172,7 @@ body.sentuh .petunjuk { bottom: auto; top: 58%; max-width: 44vw; font-size: 16px
 .baris { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .baris > div { flex: 1 1 0; min-width: 0; }
 .baris > .tbl { flex: none; max-width: 46%; }
+.peta .info .baris > .tbl { max-width: none; white-space: nowrap; }
 .isi-menu .tbl { min-height: 44px; padding: 7px 15px; }
 .lentera-baris { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 12px 0 4px; }
 .lentera-baris li { text-align: center; font-size: 13px; font-weight: 700; padding: 9px 4px; background: #14212b12; color: #4c4430; }
@@ -198,8 +199,9 @@ body.sentuh .petunjuk { bottom: auto; top: 58%; max-width: 44vw; font-size: 16px
 .foto .bilah label { font-weight: 700; font-size: 14px; }
 .foto .bilah input { width: min(190px, 34vw); height: 44px; accent-color: var(--emas); }
 .foto .tbl { min-height: 44px; padding: 7px 16px; }
-.jepretan img { display: block; width: auto; max-width: 100%; max-height: 58vh; margin: 0 auto 12px; border: 6px solid #fff8e8; }
+.jepretan img { display: block; width: auto; max-width: 100%; max-height: calc(100vh - 210px); margin: 0 auto 12px; border: 6px solid #fff8e8; }
 .hadiah.jepretan > div { width: min(760px, 92vw); padding: 18px 20px; }
+.jepretan p { max-width: none; }
 .jepretan a.tbl { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 
 /* Peta */
@@ -213,6 +215,8 @@ body.sentuh .petunjuk { bottom: auto; top: 58%; max-width: 44vw; font-size: 16px
 .pin.nyala i { background: var(--emas); color: var(--tinta); }
 .pin.misi-pin i { background: var(--merah); }
 .pin.redup i { background: #14212b99; border-color: #f3e7cd88; }
+.pin.tanda i { background: #9fdbe4; color: var(--tinta); border-color: var(--tinta); }
+.titik { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; background: #9fdbe4; border: 2px solid var(--tinta); transform: rotate(45deg); pointer-events: none; }
 .pin[disabled] { cursor: default; }
 .pin.aku i { background: #fff6e4; color: var(--merah); border-color: var(--merah); width: 22px; height: 22px; }
 .peta .info { position: absolute; left: 14px; bottom: 14px; right: 14px; background: var(--kertas); color: var(--tinta); padding: 12px 16px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 5px solid var(--merah); }
@@ -264,10 +268,11 @@ body.sentuh .fps { bottom: auto; top: 50%; }
   .judul .aksara { font-size: 19px; }
   .judul .bio { margin-bottom: 0; font-size: 15px; }
   .judul .alat { display: none; }
-  .menu { grid-template-columns: 170px minmax(0, 1fr); padding: calc(10px + var(--sat)) calc(12px + var(--sar)) calc(10px + var(--sab)) calc(12px + var(--sal)); gap: 12px; }
-  .menu > nav { gap: 2px; overflow: auto; }
+  .menu { grid-template-columns: 186px minmax(0, 1fr); padding: calc(10px + var(--sat)) calc(12px + var(--sar)) calc(10px + var(--sab)) calc(12px + var(--sal)); gap: 12px; }
+  .menu > nav { gap: 2px; overflow: auto; overscroll-behavior: contain; }
+  .menu > nav > .tbl { position: sticky; bottom: 0; box-shadow: 0 -10px 14px #0d171e; }
   .menu > nav h2 { font-size: 19px; margin-bottom: 2px; }
-  .tab { min-height: 44px; font-size: 15px; padding-left: 30px; }
+  .tab { min-height: 44px; font-size: 15px; padding-left: 30px; padding-right: 4px; white-space: nowrap; }
   .isi-menu { padding: 14px 18px; border-top-width: 5px; }
   .misi p { font-size: 13px; }
   .hadiah > div { padding: 14px 20px; gap: 5px; }
