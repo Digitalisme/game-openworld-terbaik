@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FISH, type Fish } from '../data/ikan';
+import { U } from '../gfx/common';
 import { makeMaterial } from '../gfx/material';
 import type { Game, Spot } from './game';
 
@@ -92,8 +93,12 @@ export class Angling {
   }
 
   private ring(p: THREE.Vector3, grow: number, life = 1.1): void {
-    this.g.eng.flash.add(1, V(p.x, this.g.core.water(p.x, p.z) + 0.05, p.z), 0, 0, 0.25, 0x9fc8d0, life, grow);
+    // Riak memantulkan langit, jadi ikut meredup saat senja dan malam.
+    const [a, s] = [U.uAmbSky.value, U.uSunCol.value];
+    const c = this.sky.setRGB(0.10 + a.r * 0.62 + s.r * 0.05, 0.13 + a.g * 0.72 + s.g * 0.05, 0.14 + a.b * 0.60 + s.b * 0.05).multiplyScalar(0.72);
+    this.g.eng.flash.add(1, V(p.x, this.g.core.water(p.x, p.z) + 0.05, p.z), 0, 0, 0.25, c.getHex(), life, grow);
   }
+  private sky = new THREE.Color();
   private splash(p: THREE.Vector3, n: number): void {
     this.g.eng.parts.emit(n, { p: V(p.x, this.g.core.water(p.x, p.z), p.z), v: [0, 1.8, 0], spread: 0.9, size: 0.08, grow: 0.1, life: 0.6, grav: 9, color: [0.85, 0.95, 1], alpha: 0.7 });
   }
