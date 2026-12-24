@@ -67,6 +67,7 @@ ws.onmessage = (m) => {
 };
 const js = (expression) => new Promise((ok, no) => {
   const id = ++nomor;
+  setTimeout(() => jawab.delete(id) && no(new Error(`tidak dijawab dalam satu menit: ${expression.slice(0, 120)}`)), 60000).unref();
   jawab.set(id, (d) => (d.error || d.result.exceptionDetails ? no(new Error(JSON.stringify(d.error ?? d.result.exceptionDetails).slice(0, 800))) : ok(d.result.result.value)));
   ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
 });
@@ -117,15 +118,16 @@ gerak(3, 1, 0, 3, 2, 0, 3, 9, 0);
 await tidur(300);
 await digambar();
 layar('2-kampung');
+u.stdin.end();
+cek('stik dicabut menjeda permainan', !!(await sampai(12, () => js('navigator.getGamepads()[0] === null && nusa.game.ui.open'))));
+await js('(nusa.game.ui.clear(), true)');
 // Ponsel dimiringkan lewat sensornya, dengan putar otomatis terkunci: permainannya tetap ikut, tanpa dimuat ulang.
 sh('settings put system accelerometer_rotation 0');
 adb('emu', 'sensor', 'set', 'acceleration', '9.81:0.2:0.3');
 cek('ikut berputar mendatar', !!(await sampai(20, () => js('innerWidth > innerHeight && !!window.nusa'))), await js('`${innerWidth}x${innerHeight}`'));
-await js('(nusa.game.ui.clear(), nusa.inp.use("touch"), nusa.game.refreshTouch(), true)');
+await js('(nusa.inp.use("touch"), nusa.game.refreshTouch(), true)');
 await digambar();
 layar('2-mendatar');
-u.stdin.end();
-cek('stik dicabut menjeda permainan', !!(await sampai(12, () => js('navigator.getGamepads()[0] === null && nusa.game.ui.open'))));
 
 cek('foto tersimpan', await js("nusaAndroid.foto('uji-foto.jpg', btoa('\\xff\\xd8\\xff\\xd9'))"));
 cek('foto ada di galeri', sh('ls "/sdcard/Pictures/Layang Nusa"').includes('uji-foto.jpg'));

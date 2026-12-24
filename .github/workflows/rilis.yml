@@ -5,7 +5,6 @@ name: Rilis
 on:
   push:
     tags: ['v*']
-    branches: [claude/friendly-ramanujan-9kuzgi] # SEMENTARA: dihapus sebelum digabung ke main
   workflow_dispatch:
 
 permissions:
@@ -39,13 +38,14 @@ jobs:
 
   komputer:
     needs: web
-    if: false
     runs-on: ${{ matrix.mesin }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
+          - { mesin: windows-latest, nama: windows }
+          - { mesin: macos-latest, nama: macos }
           - { mesin: ubuntu-latest, nama: linux }
     defaults:
       run:
@@ -106,9 +106,6 @@ jobs:
           jalankan() { xvfb-run -a -s '-screen 0 1280x800x24' bash -c 'openbox & exec "$@"' _ "$@"; }
           jalankan "desktop/hasil/LayangNusa-$v-Linux.AppImage" "--uji=$PWD/uji/appimage"
           jalankan layang-nusa "--uji=$PWD/uji/deb"
-      - name: Gambar kecil ke log # SEMENTARA
-        if: always()
-        run: for f in uji/*/*-kecil.jpg; do echo "GAMBAR $f $(base64 < "$f" | tr -d '\r\n')"; done
       - uses: actions/upload-artifact@v6
         with:
           name: paket-${{ matrix.nama }}
@@ -170,11 +167,6 @@ jobs:
       - name: Jalankan APK di emulator
         timeout-minutes: 18
         run: free -m; nproc; node android/uji.mjs uji/android || { free -m; sudo dmesg | grep -i 'oom\|killed' | tail -5; exit 1; }
-      - name: Gambar kecil ke log # SEMENTARA
-        if: always()
-        run: |
-          python3 -m pip install -q --break-system-packages pillow
-          python3 -c "import glob, io, base64; from PIL import Image; [(im := Image.open(f).convert('RGB'), im.thumbnail((720, 720)), b := io.BytesIO(), im.save(b, 'JPEG', quality=62), print('GAMBAR', f, base64.b64encode(b.getvalue()).decode())) for f in sorted(glob.glob('uji/android/*.png'))]"
       - run: |
           v=$(node -p "require('./desktop/package.json').version")
           cp android/build/outputs/apk/release/layang-nusa-release.apk "LayangNusa-$v-Android.apk"

@@ -15,6 +15,8 @@ const foto = async (g) => {
   await g.p.getByRole('button', { name: 'Pengaturan' }).click(); await g.run(0.1);
   await g.p.locator('#s-penuh').check(); ok('layar penuh lewat aplikasi', (await g.ev(() => catat.at(-1))) === 'penuh true');
   await g.p.getByRole('button', { name: 'Kembali' }).click(); await g.run(0.1);
+  await g.p.getByRole('button', { name: 'Cara bermain' }).click(); await g.run(0.1); ok('pintasan layar penuh tertulis', await g.p.getByRole('row', { name: /Layar penuh F11/ }).count() === 1);
+  await g.p.getByRole('button', { name: 'Kembali' }).click(); await g.run(0.1);
   await g.p.getByRole('button', { name: 'Keluar dari permainan' }).click(); ok('tombol keluar', (await g.ev(() => catat.at(-1))) === 'keluar');
   const t = await foto(g); const c = await g.ev(() => catat.at(-1));
   ok('foto ke folder Gambar', /^layang-nusa-\d{8}-\d{6}\.jpg \d{4,}$/.test(c) && t.includes('folder Gambar'), c);

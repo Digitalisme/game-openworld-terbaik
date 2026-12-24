@@ -152,9 +152,7 @@ async function uji(win) {
     // Beri waktu layar muat memudar dan bingkai terakhir sampai ke layar.
     await new Promise((r) => setTimeout(r, 1300));
     await js('nusa.run(0.034, 0.034, true).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 400)))))');
-    const g = await isi.capturePage();
-    await fs.writeFile(path.join(UJI, `${n}.png`), g.toPNG());
-    await fs.writeFile(path.join(UJI, `${n}-kecil.jpg`), g.resize({ width: 720 }).toJPEG(62));
+    await fs.writeFile(path.join(UJI, `${n}.png`), (await isi.capturePage()).toPNG());
   };
   setTimeout(() => selesai({ siap: false, galat: ['uji melewati lima menit', ...galat] }), 300000);
   let siap = false;
