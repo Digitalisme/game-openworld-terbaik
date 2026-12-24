@@ -442,6 +442,13 @@ pub fn build(flats: &[Flat], roads: &[Vec<(f32, f32)>]) -> Terrain {
         });
     }
 
+    // Parit lahar mengelilingi arena kawah.
+    stamp(VOLCANO.0, VOLCANO.1, 48.0, |k, d| {
+        let (x, z) = (wpos(k % N), wpos(k / N));
+        let e = d + fbm(x / 9.0, z / 9.0, 2, 141) * 2.2;
+        h[k] = lerp(h[k], 310.0, sstep(28.5, 31.5, e) * sstep(47.0, 41.5, e));
+    });
+
     // Jalan setapak mengikuti profil tanah yang sudah dihaluskan.
     let mut path = vec![0f32; N * N];
     let mut out_roads = vec![];

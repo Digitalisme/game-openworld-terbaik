@@ -3,11 +3,28 @@
 <head>
 <meta charset="utf-8">
 <title>Layang Nusa</title>
+<meta name="claude:search" content="Game petualangan open world 3D di peramban berbahasa Indonesia. Pemain menjelajahi kepulauan dengan layangan, kuda, dan perahu, memanjat gunung, melawan gerombolan topeng, dan menyalakan tujuh lentera. Bisa dimainkan dengan stik, layar sentuh, atau keyboard. Mirip game petualangan bertema fantasi dengan alam terbuka.">
+<meta name="description" content="Game open world tentang layangan, tujuh lentera, dan Kepulauan Nusa.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>html,body{margin:0;height:100%;background:#0b1720;overflow:hidden}canvas{display:block}</style>
+<meta name="theme-color" content="#14212b">
 </head>
 <body>
-<canvas id="c"></canvas>
+<main id="app">
+  <canvas id="c" aria-label="Dunia permainan Layang Nusa"></canvas>
+  <canvas id="over" aria-hidden="true"></canvas>
+  <section id="load" aria-live="polite">
+    <div class="load-in">
+      <h1 class="logo" aria-label="Layang Nusa"></h1>
+      <p id="load-tip"></p>
+      <div class="bar" role="progressbar" aria-label="Memuat" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <p id="load-msg">Menyiapkan dunia</p>
+    </div>
+  </section>
+  <div id="hud" hidden></div>
+  <div id="touch" hidden></div>
+  <div id="panels"></div>
+  <noscript><p class="nojs">Layang Nusa butuh JavaScript dan WebGL 2 untuk berjalan.</p></noscript>
+</main>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

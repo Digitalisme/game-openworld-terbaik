@@ -798,7 +798,7 @@ impl Player {
         let n = self.wall_n;
         let flat = n.flat().norm();
         self.yaw = turn_to(self.yaw, dir_yaw(-flat), 10.0 * dt);
-        let right = V3::UP.cross(flat) * -1.0;
+        let right = V3::UP.cross(flat);
         let up = (V3::UP - n * n.y).norm();
         let leap = self.t < 0.34 && self.queued;
         if !leap {

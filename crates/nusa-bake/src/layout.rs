@@ -16,7 +16,7 @@ pub const SHRINES: &[(&str, f32, f32, f32)] = &[
     ("danau", LAKE.0, LAKE.1, 123.4),
     ("mercu", 930.0, 790.0, f32::NAN),
     ("kabut", 1092.0, -716.0, f32::NAN),
-    ("kawah", VOLCANO.0, VOLCANO.1, CRATER_FLOOR),
+    ("kawah", VOLCANO.0, VOLCANO.1 - 18.5, CRATER_FLOOR),
 ];
 
 /// (x, z, tingkat, jenis kamp)
@@ -60,7 +60,7 @@ pub fn flats() -> Vec<Flat> {
     ];
     for s in SHRINES {
         match s.0 {
-            "kawah" => v.push(f(s.1, s.2, 27.0, 6.0, s.3, 25.0)),
+            "kawah" => v.push(f(VOLCANO.0, VOLCANO.1, 28.0, 7.0, s.3, 25.0)),
             "danau" => v.push(f(s.1, s.2, 16.0, 13.0, s.3, 9.0)),
             _ => v.push(f(s.1, s.2, 15.0, 22.0, s.3, 9.5)),
         }
@@ -270,7 +270,7 @@ pub fn build(t: &Terrain) -> Out {
     for s in SHRINES {
         let y = c.y(s.1, s.2);
         let face = if s.0 == "kawah" { 0.0 } else { dir_yaw(v3(CANDI.0 - s.1, 0.0, CANDI.1 - s.2)).to_degrees() };
-        c.at("sanggar", s.1, y, s.2, face, if s.0 == "kawah" { 1.15 } else { 1.0 });
+        c.at("sanggar", s.1, y, s.2, face, if s.0 == "kawah" { 0.8 } else { 1.0 });
         c.clear(s.1, s.2, 17.0);
         if s.0 != "kawah" {
             for k in 0..4 {

@@ -960,7 +960,7 @@ fn boss(e: &mut Ent, c: &mut Ctx, pl: &mut Player, shots: &mut Vec<Shot>, dt: f3
         }
         Es::Chase => {
             e.face(pl.p, 1.7 * speed, dt);
-            let stop = (e.p - e.home).hlen() > 13.0 && (e.home - e.p).dot(dir) < 0.0;
+            let stop = (e.p - e.home).hlen() > 11.0 && (e.home - e.p).dot(dir) < 0.0;
             e.go(dir, if hd > 5.5 && !stop { 3.0 * speed } else { 0.0 }, dt);
             if e.cool <= 0.0 && pl.st != St::Dead {
                 let r = e.rng.f();

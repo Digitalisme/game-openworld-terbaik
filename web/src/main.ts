@@ -3,7 +3,10 @@ import { Core, type Layout } from './core';
 import { DEFS, U, frustumPlanes } from './gfx/common';
 import { Flora } from './gfx/flora';
 import { Grass } from './gfx/grass';
+import { ClipBank, Actor, makeTemplate } from './gfx/actor';
+import { bahanTex } from './gfx/material';
 import { geometries, loadGlb } from './gfx/models';
+import { Props } from './gfx/props';
 import { Post } from './gfx/post';
 import { Shadows } from './gfx/shadow';
 import { Sky, setSky } from './gfx/sky';
@@ -65,6 +68,36 @@ async function boot() {
   leaf.anisotropy = 4;
   const florag = geometries(await loadGlb(await (await fetch('./models/flora.glb')).arrayBuffer()));
   const flora = new Flora(florag, leaf, q.vegDist, q.vegDetail, sh, q.samples > 0);
+  bahanTex.value = await atlas('./tex/bahan.webp', 6);
+  const buf = async (u: string) => (await fetch(u)).arrayBuffer();
+  const pg = new Map<string, THREE.BufferGeometry>();
+  for (const i of [0, 1, 2, 3]) for (const [k, v] of geometries(await loadGlb(await buf(`./models/props_${i}.glb`)))) pg.set(k, v);
+  core.loadShapes(new Float32Array(await buf('./models/colliders.bin')));
+  const names = await (await fetch('./models/colliders.json')).json();
+  const props = new Props(pg, layout, core, names, sh, q.vegDist);
+  scene.add(props.group);
+  const raka = await loadGlb(await buf('./models/raka.glb'));
+  const bank = new ClipBank(raka);
+  const acts: Actor[] = [];
+  const who = ['raka', 'sekar', 'kakek', 'ibu', 'petani', 'topeng', 'api', 'buto', 'kala', 'kuda', 'garuda'];
+  const clipOf = ['run', 'idle', 'talk', 'wave', 'atk1', 't_run', 't_cast', 'b_slam_up', 'b_roar', 'run', 'flap'];
+  for (let i = 0; i < who.length; i++) {
+    const g = who[i] === 'raka' ? raka : await loadGlb(await buf(`./models/${who[i]}.glb`));
+    const hum = i < 9;
+    const a = new Actor(makeTemplate(g, hum ? bank : null, { texK: who[i] === 'kala' ? 1 : 4, rim: 1 }), sh);
+    a.play(clipOf[i], 0);
+    a.update(0.2);
+    scene.add(a.root);
+    acts.push(a);
+  }
+  (window as unknown as Record<string, unknown>).line = (x: number, z: number, t: number) => {
+    acts.forEach((a, i) => {
+      const px = x + (i - 3) * 1.6 + (i > 7 ? 4 : 0) + (i > 9 ? 5 : 0);
+      a.root.position.set(px, core.height(px, z), z);
+      a.play(clipOf[i], 0, 1, true);
+      a.update(t);
+    });
+  };
   scene.add(terrain.mesh, sky.mesh, sea.group, ...grass.map((g) => g.mesh), flora.group);
   const post = new Post(q.samples, q.bloom, q.rays, q.sharpen);
   const W = window as unknown as Record<string, unknown>;
@@ -86,6 +119,7 @@ async function boot() {
     terrain.update(core, cam, pl, false);
     sea.update(cam);
     flora.update(core, cam, pl);
+    props.update(cam.position, pl);
     grass.forEach((g) => g.update(x, z));
     sh.render(r, scene, U.uPlayer.value, cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize());
     r.info.reset();

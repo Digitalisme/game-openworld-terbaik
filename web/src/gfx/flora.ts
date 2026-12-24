@@ -115,7 +115,7 @@ export class Flora {
   private tick = 0;
   count = 0;
 
-  constructor(geos: Map<string, THREE.BufferGeometry>, leaf: THREE.Texture, private dist: number, private detail: number, shadows: Shadows, a2c: boolean) {
+  constructor(geos: Map<string, THREE.BufferGeometry>, leaf: THREE.Texture, private dist: number, private detail: number, private shadows: Shadows, a2c: boolean) {
     this.buf.setUsage(THREE.DynamicDrawUsage);
     FLORA.forEach((name, kind) => {
       for (let lod = 0; lod < 3; lod++) {
@@ -150,6 +150,34 @@ export class Flora {
         }
       }
     });
+  }
+
+  private more: number[] = [];
+  private extraKind = -1;
+  /** Instans tambahan yang selalu ada (tajuk beringin). */
+  extra(kind: number, ...rec: number[]): void {
+    this.extraKind = kind;
+    this.more.push(...rec);
+  }
+  sealExtra(): void {
+    const s = this.slots.find((q) => q.kind === this.extraKind && q.lod === 0)!;
+    const geo = new THREE.InstancedBufferGeometry();
+    for (const k of ['position', 'normal', 'uv', 'color']) geo.setAttribute(k, s.geo.attributes[k]);
+    geo.setIndex(s.geo.index);
+    const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(this.more), 6);
+    geo.setAttribute('iPos', new THREE.InterleavedBufferAttribute(buf, 4, 0));
+    geo.setAttribute('iVar', new THREE.InterleavedBufferAttribute(buf, 2, 4));
+    geo.instanceCount = this.more.length / 6;
+    const src = s.mesh.material as THREE.ShaderMaterial;
+    const mk = (d: Record<string, number>) => {
+      const m = new THREE.ShaderMaterial({ vertexShader: src.vertexShader, fragmentShader: src.fragmentShader, uniforms: { ...src.uniforms, uFade: { value: new THREE.Vector4(-2, -1, 1300, 1500) } }, defines: { ...src.defines, ...d }, side: THREE.DoubleSide });
+      m.alphaToCoverage = src.alphaToCoverage;
+      return m;
+    };
+    const mesh = new THREE.Mesh(geo, mk({}));
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    this.shadows.add(mesh, mk({ DEPTH: 1 }));
   }
 
   update(core: Core, cam: THREE.PerspectiveCamera, planes: Float32Array): void {
