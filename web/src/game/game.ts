@@ -426,17 +426,21 @@ export class Game {
     }
     if (talk) this.core.x.input(0, 0, 0, 0, yaw, this.cam.pitch, 0, 0, 0, 0);
     else this.core.x.input(wx, wz, mx, my, yaw, this.cam.pitch, btn, lk, tx, tz);
-    if (!paused || cut) {
+    const chat = this.chat && paused;
+    if (!paused || cut || chat) {
+      if (chat) this.core.x.freeze(1);
       this.core.x.step(sdt);
+      if (chat) this.core.x.freeze(0);
       this.events();
       this.readPlayer(sdt);
       this.hero.update(sdt, this.pl);
       this.crew.update(this.core, sdt, this.eng.cam.position, U.uNight.value);
-      this.world(sdt, cut);
+      this.world(sdt, cut || chat);
       this.save.play += dt;
     }
     this.look(dt, talk);
-    if (!cut) this.hudUpdate(dt);
+    if (chat) this.hud.overlay([]);
+    else if (!cut) this.hudUpdate(dt);
     this.lesson(dt);
     this.atmosphere(sdt);
     this.music(dt);
@@ -1258,7 +1262,41 @@ export class Game {
   private view(id: string): View | null {
     return this.crew.views.get(this.npc.get(id)!) ?? null;
   }
+  /** Percakapan: kamera menyorot lawan bicara dari balik bahu, dan dunia tetap berjalan bila tidak ada bahaya. */
   private async talk(n: NpcInfo): Promise<void> {
+    const p = this.npcAt(n.id);
+    const to = p.clone().sub(this.pos).setY(0).normalize();
+    this.chat = !this.nearFoe(30);
+    this.core.x.teleport(this.pos.x, this.pos.y, this.pos.z, Math.atan2(to.x, to.z));
+    this.frameTalk(p, to, n.model === 'bocah' ? 1.0 : 1.42);
+    this.hud.bars(true);
+    this.touch.show(false);
+    try {
+      await this.converse(n);
+    } finally {
+      this.chat = false;
+      this.cam.cine = null;
+      this.hud.bars(false);
+      this.refreshTouch();
+    }
+  }
+  private chat = false;
+  private frameTalk(p: THREE.Vector3, to: THREE.Vector3, h: number): void {
+    const side = V(to.z, 0, -to.x);
+    const head = V(p.x, p.y + h, p.z);
+    const out = this.eng.cam.aspect < 1 ? 0.6 : 1.05;
+    for (const s of [1, -1]) {
+      const c = this.pos.clone().addScaledVector(to, -1.25).addScaledVector(side, s * out).add(V(0, 1.7, 0));
+      const d = c.clone().sub(head);
+      const l = d.length();
+      d.normalize();
+      // Sisi yang terhalang dinding atau tiang dilewati; bila keduanya terhalang, kamera biasa tetap dipakai.
+      if (this.core.ray(head.x + d.x * 0.4, head.y + d.y * 0.4, head.z + d.z * 0.4, d.x, d.y, d.z, l - 0.4) !== null) continue;
+      this.cam.cine = { pos: c, look: head.clone().addScaledVector(to, -0.3).add(V(0, -0.40, 0)), k: 6 };
+      return;
+    }
+  }
+  private async converse(n: NpcInfo): Promise<void> {
     const S = this.save.quests;
     const v = this.view(n.id);
     const hum = () => {
