@@ -156,13 +156,28 @@ def noise(n=256):
     Image.fromarray((np.stack([r, g, b], -1) * 255).astype(np.uint8)).save(f"{OUT}/noise.png", optimize=True)
 
 
+def warp(a, dx, dy):
+    """Geser tekstur menyambung dengan medan pergeseran (dalam piksel)."""
+    n = a.shape[0]
+    y, x = np.mgrid[0:n, 0:n].astype(float)
+    x, y = (x + dx) % n, (y + dy) % n
+    i, j = x.astype(int), y.astype(int)
+    u, v = x - i, y - j
+    i1, j1 = (i + 1) % n, (j + 1) % n
+    return (a[j, i] * (1 - u) + a[j, i1] * u) * (1 - v) + (a[j1, i] * (1 - u) + a[j1, i1] * u) * v
+
+
 def clouds(n=512):
-    d1, _, _ = worley(n, 7, 91)
-    d2, _, _ = worley(n, 15, 92)
-    d3, _, _ = worley(n, 31, 93)
-    billow = 1 - (d1 * 0.50 + d2 * 0.32 + d3 * 0.18)
-    base = norm01(fbm(n, 3, 5, 95, 0.45) * 1.55 + billow * 0.55)
-    det = norm01(fbm(n, 9, 5, 97) * 0.6 + (1 - worley(n, 31, 98)[0]) * 0.5)
+    # Gumpalan kumulus: bentuk besar yang tepinya digembungkan oleh bola-bola Worley.
+    big = norm01(fbm(n, 3, 3, 95, 0.42))
+    puff = 0
+    for c, w, sd in ((9, 0.5, 91), (19, 0.3, 92), (37, 0.2, 93)):
+        d, _, _ = worley(n, c, sd)
+        puff = puff + w * np.sqrt(np.clip(1 - d * d * 1.25, 0, 1))
+    wx, wy = fbm(n, 6, 3, 131) * 22, fbm(n, 6, 3, 137) * 22
+    puff = warp(puff, wx, wy)
+    base = norm01(big * 0.80 + puff * 0.34 * (0.35 + big))
+    det = norm01(warp(fbm(n, 10, 5, 97) * 0.55 + (1 - worley(n, 29, 98)[0]) * 0.45, wy * 0.6, wx * 0.6))
     # Sirus: noise yang ditarik memanjang.
     s = fbm(n, 4, 5, 99)
     y, x = np.mgrid[0:n, 0:n]
@@ -171,7 +186,7 @@ def clouds(n=512):
         p = perlin(n, fr, 103 + o)
         ci = ci + p[(y * 3) % n, (x + (s * 40).astype(int)) % n] * 0.5 ** (o + 1)
     img = np.stack([base, det, norm01(ci)], -1)
-    Image.fromarray((img * 255).astype(np.uint8)).save(f"{OUT}/clouds.webp", quality=92, method=6)
+    Image.fromarray((img * 255).astype(np.uint8)).save(f"{OUT}/clouds.webp", quality=94, method=6)
 
 
 def water(n=512):

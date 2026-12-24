@@ -81,6 +81,9 @@ ul, ol { list-style: none; }
 .stamina i::after { content: ''; position: absolute; inset: 0; background: var(--warna, #8ecb5a); transform: scale(var(--k, 1)); }
 .stamina.lelah i { --warna: #d8523f; }
 .prompt { position: absolute; left: 50%; bottom: calc(20% + var(--sab)); transform: translateX(-50%); background: #14212be6; padding: 9px 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; text-shadow: none; border-bottom: 3px solid var(--emas); white-space: nowrap; }
+.petunjuk { position: absolute; left: 50%; bottom: calc(11% + var(--sab)); transform: translateX(-50%); font-weight: 700; font-size: 17px; text-align: center; width: max-content; max-width: min(560px, 80vw); }
+body.sentuh .petunjuk { bottom: auto; top: 58%; max-width: 44vw; font-size: 16px; }
+.layar .petunjuk { opacity: 0; }
 .kunci { display: inline-grid; place-items: center; min-width: 27px; height: 27px; padding: 0 7px; background: var(--kertas); color: var(--tinta); font-weight: 800; font-size: 14px; text-shadow: none; border-radius: 3px; }
 .kunci.pad { border-radius: 50%; padding: 0; width: 27px; }
 .toast { position: absolute; right: calc(20px + var(--sar)); top: calc(204px + var(--sat)); display: grid; gap: 6px; justify-items: end; }
@@ -126,6 +129,8 @@ ul, ol { list-style: none; }
 .judul .logo { width: min(400px, 74vw, 72vh); margin-bottom: 4px; }
 .judul .aksara { font-family: 'Noto Sans Javanese', serif; font-size: 25px; line-height: 1.7; color: var(--emas); }
 .judul .bio { max-width: 34ch; font-size: 16px; margin-bottom: 18px; }
+.judul claude-share { display: block; }
+.judul claude-share .tbl { width: 100%; }
 .judul nav { display: grid; gap: 9px; width: min(320px, 78vw); }
 .judul .alat { margin-top: 18px; font-size: 14px; color: var(--kertas2); max-width: 44ch; }
 .pilih { display: grid; align-content: end; justify-items: center; padding: 0 16px calc(30px + var(--sab)); gap: 14px; background: linear-gradient(0deg, #0d171ed0, #0d171e00 45%); text-align: center; }
@@ -266,6 +271,7 @@ body.sentuh .fps { bottom: auto; top: 50%; }
   .t-atas { right: calc(12px + var(--sar)); top: calc(146px + var(--sat)); }
   body.sentuh .toast { top: calc(204px + var(--sat)); }
   .papan { top: 31%; }
+  body.sentuh .petunjuk { top: 50%; max-width: 84vw; }
   .bos { width: 60vw; top: calc(130px + var(--sat)); }
   .hitung { top: calc(120px + var(--sat)); }
 }

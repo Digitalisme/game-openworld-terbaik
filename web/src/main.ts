@@ -4,6 +4,7 @@ import { LOADTIPS } from './data/story';
 import { Game } from './game/game';
 import { Input } from './game/input';
 import { loadSettings } from './game/state';
+import { frustumPlanes } from './gfx/common';
 import { Engine } from './gfx/engine';
 import { QUALITY, guessQuality } from './quality';
 import { $, Hud, el } from './ui/hud';
@@ -113,6 +114,7 @@ async function boot(): Promise<void> {
       }
     },
     halt: () => (stop = true),
+    planes: frustumPlanes,
   };
   (window as unknown as Record<string, unknown>).ready = true;
 }

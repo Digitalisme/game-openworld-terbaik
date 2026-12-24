@@ -43,6 +43,8 @@ export class Menu {
     add('Cara bermain', () => this.help());
     add('Pengaturan', () => this.settingsAlone());
     if (g.inp.device === 'touch' && document.fullscreenEnabled && !document.fullscreenElement) add('Layar penuh', () => this.full(true));
+    // Hanya tampil bila dijalankan sebagai artifact Claude; di tempat lain tetap tersembunyi.
+    nav.insertAdjacentHTML('beforeend', '<claude-share hidden><button type="button" class="tbl">Bagikan ke teman</button></claude-share>');
     g.ui.clear();
     g.ui.push(e, null);
   }
@@ -121,7 +123,7 @@ export class Menu {
       g.hud.banner('Kampung Muara', 'Pagi hari, angin dari selatan', 4200);
       g.save.regions.push('Kampung Muara');
       if (g.inp.device === 'kb') g.inp.grab();
-      setTimeout(() => g.hud.toast(g.inp.device === 'touch' ? 'Geser sisi kiri layar untuk berjalan' : 'Ikuti penanda layangan merah menuju Kakek Wira', 'misi'), 4600);
+      setTimeout(() => g.hud.toast('Ikuti penanda layangan merah menuju Kakek Wira', 'misi'), 4600);
     }
     g.persist();
   }

@@ -41,8 +41,8 @@ vec4 shadeWater(vec3 P, vec3 N, float depth, float foam, float sun, float clear)
   body += vec3(0.02, 0.34, 0.27) * uSunCol * pow(sat(dot(-V, uSunDir)), 4.0) * sat(P.y * 0.55 + 0.25) * 0.38 * sun;
   vec3 R = reflect(-V, N); R.y = max(abs(R.y), 0.015); R = normalize(R);
   vec3 sky = skyGrad(R);
-  float cl = texture2D(tClouds, R.xz / (R.y + 0.16) * 0.062 + uCloud.yz).r;
-  sky = mix(sky, uSunCol * 0.30 + uAmbSky * 0.65, smoothstep(1.02 - uCloud.x, 1.30 - uCloud.x, cl) * 0.6 * smoothstep(0.0, 0.25, R.y));
+  float cl = texture2D(tClouds, R.xz / (R.y + 0.16) * 0.047 + uCloud.yz).r;
+  sky = mix(sky, uSunCol * 0.30 + uAmbSky * 0.65, smoothstep(1.0 - uCloud.x, 1.30 - uCloud.x, cl) * 0.6 * smoothstep(0.0, 0.25, R.y));
   float sp = pow(sat(dot(R, uSunDir)), 520.0) * 14.0 + pow(sat(dot(R, uSunDir)), 60.0) * 0.22;
   vec3 col = mix(body, sky, F) + uSunCol * sp * sun;
   col += lamps(P, N, 0.3) * 0.10;

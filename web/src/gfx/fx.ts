@@ -156,11 +156,11 @@ export class Rain {
           vec3 d = normalize(vec3(uWind.x * 0.13, -1.0, uWind.y * 0.13));
           vec3 r = normalize(cross(d, c - q));
           float vis = step(aS.w, uAmt);
-          vec3 P = q + r * position.x * 0.008 - d * position.y * (0.55 + 0.5 * aS.w) * vis;
-          vA = vis * smoothstep(13.0, 5.0, distance(c, q)) * 0.42;
+          vec3 P = q + r * position.x * (0.006 + 0.0016 * distance(c, q)) - d * position.y * (0.55 + 0.5 * aS.w) * vis;
+          vA = vis * smoothstep(13.0, 5.0, distance(c, q)) * 0.36;
           gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
         }`,
-      fragmentShader: COMMON + `varying float vA; void main(){ if (vA < 0.01) discard; gl_FragColor = vec4(uAmbSky * 1.6 + uSunCol * 0.12, vA); }`,
+      fragmentShader: COMMON + `varying float vA; void main(){ if (vA < 0.01) discard; gl_FragColor = vec4(uAmbSky * 2.6 + uSunCol * 0.2, vA); }`,
     });
     this.mesh = new THREE.Mesh(g, m);
     this.mesh.frustumCulled = false;
@@ -199,10 +199,10 @@ export class Plume {
           vP = c + (r * o.x + u * o.y) * s; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
         }`,
       fragmentShader: COMMON + /* glsl */ `
-        varying vec2 vQ; varying float vT; varying float vH; varying vec3 vP; uniform float uAmount;
+        varying vec2 vQ; varying float vT; varying float vH; varying vec3 vP; uniform float uAmount; uniform vec3 uO;
         void main(){
           float n = texture2D(tClouds, vQ * 0.20 + vH + uTime * 0.002).r * 0.7 + texture2D(tClouds, vQ * 0.55 - vH).g * 0.3;
-          float a = smoothstep(1.0, 0.15, length(vQ) + (0.5 - n) * 1.1) * smoothstep(0.0, 0.08, vT) * smoothstep(1.0, 0.45, vT) * 0.52 * uAmount;
+          float a = smoothstep(1.0, 0.15, length(vQ) + (0.5 - n) * 1.1) * smoothstep(0.0, 0.08, vT) * smoothstep(1.0, 0.45, vT) * 0.52 * uAmount * smoothstep(130.0, 420.0, distance(cameraPosition.xz, uO.xz));
           if (a < 0.004) discard;
           vec3 c = uAmbSky * 0.52 + uSunCol * 0.20 * (0.5 + n) + vec3(1.6, 0.36, 0.06) * smoothstep(0.16, 0.0, vT) * (0.5 + uNight);
           gl_FragColor = vec4(applyFog(c * vec3(0.92, 0.88, 0.88), vP, cameraPosition), a);

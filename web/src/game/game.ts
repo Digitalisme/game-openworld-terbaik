@@ -6,7 +6,7 @@ import { U } from '../gfx/common';
 import type { Engine } from '../gfx/engine';
 import type { Beam } from '../gfx/fx';
 import { makeMaterial } from '../gfx/material';
-import { Hud, type Marker } from '../ui/hud';
+import { Hud, keycap, type Marker } from '../ui/hud';
 import { Panels } from '../ui/panels';
 import type { Touch } from '../ui/touch';
 import { FollowCamera } from './camera';
@@ -419,6 +419,7 @@ export class Game {
     }
     this.look(dt, talk);
     if (!cut) this.hudUpdate(dt);
+    this.lesson(dt);
     this.atmosphere(sdt);
     this.music(dt);
     this.saveT += dt;
@@ -1195,6 +1196,35 @@ export class Game {
     void z;
     this.persist();
   }
+
+  /** Pelajaran awal: satu petunjuk tampil sampai pemain melakukannya. */
+  private lesson(dt: number): void {
+    const s = this.save;
+    const st = this.pl[7];
+    const t = this.inp.device === 'touch';
+    const k = (a: Parameters<typeof keycap>[1]) => keycap(this.inp, a);
+    const L: { id: string; when: boolean; text: string; done: boolean }[] = [
+      { id: 'gerak', when: true, text: t ? 'Geser sisi kiri layar untuk berjalan' : `${k('move')} untuk berjalan`, done: this.vel.length() > 3 },
+      { id: 'kamera', when: true, text: t ? 'Geser sisi kanan layar untuk melihat sekeliling' : `${k('look')} untuk melihat sekeliling`, done: Math.abs(this.inp.look.x) > 0.004 },
+      { id: 'lari', when: true, text: t ? 'Dorong stik sampai keluar lingkaran untuk berlari kencang' : `Tahan ${k('sprint')} untuk berlari kencang`, done: this.pl[15] > 7.4 },
+      { id: 'tempur', when: !!s.quests.utama && this.battle > 0, text: t ? 'Tombol keris menyerang, tombol lingkar menghindar' : `${k('attack')} menyerang, ${k('dodge')} menghindar`, done: st === 6 },
+      { id: 'terbang', when: this.lit('pesisir') && this.mode === 'main', text: t ? 'Lompat dari tempat tinggi, lalu tekan lompat lagi untuk terbang' : `Lompat dari tempat tinggi, lalu tekan ${k('jump')} lagi untuk terbang`, done: st === 2 && this.flight > 1.5 },
+      { id: 'jurus', when: this.lit('pesisir') && SKILLS.some((x) => this.lit(x.from)), text: t ? 'Tombol di atas keris memakai jurus barumu' : `${k('skill')} memakai jurus, ${k('skillNext')} menggantinya`, done: this.cool.some((c) => c > 0) },
+    ];
+    const cur = L.find((l) => l.when && !s.lessons.includes(l.id));
+    if (cur && this.mode === 'main' && !this.ui.open) {
+      this.lessonT += dt;
+      if (cur.done || this.lessonT > 26) {
+        if (this.lessonT > 0.7) {
+          s.lessons.push(cur.id);
+          this.lessonT = 0;
+          if (cur.done) this.snd.play(37, 0.4, 1.2);
+        }
+      }
+      this.hud.hint(this.lessonT > 0.5 && !this.spot ? cur.text : null);
+    } else this.hud.hint(null);
+  }
+  private lessonT = 0;
 
   // ------------------------------------------------------------ warga dan misi
   npcAt(id: string): THREE.Vector3 {

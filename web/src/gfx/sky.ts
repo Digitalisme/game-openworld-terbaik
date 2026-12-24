@@ -13,11 +13,15 @@ const FRAG = /* glsl */ `
 varying vec3 vD;
 uniform vec3 uMoonDir;
 
+/** Ketebalan awan; det = serpihan halus di tepinya. */
 float cloudD(vec2 uv, float cover, out float det){
   float a = texture2D(tClouds, uv).r;
-  det = texture2D(tClouds, uv * 3.7 + vec2(0.13, 0.41) + uCloud.yz * 0.4).g * 0.6 + texture2D(tClouds, uv * 9.1 + 0.27).g * 0.4;
-  float b = a * 0.82 + det * 0.30;
-  return smoothstep(1.04 - cover, 1.36 - cover * 0.90, b);
+  det = texture2D(tClouds, uv * 4.3 + vec2(0.13, 0.41) + uCloud.yz * 0.5).g;
+  float b = a + (det - 0.5) * 0.17 * (1.0 - a);
+  return smoothstep(1.0 - cover, 1.30 - cover * 0.86, b);
+}
+float cloudS(vec2 uv, float cover){
+  return smoothstep(1.0 - cover, 1.34 - cover * 0.86, texture2D(tClouds, uv).r);
 }
 
 void main(){
@@ -64,24 +68,26 @@ void main(){
     float fade = smoothstep(0.012, 0.16, rd.y);
     vec2 cu = rd.xz * inv * 0.16 + uCloud.yz * 0.35;
     float ci = texture2D(tClouds, cu * vec2(0.6, 1.0)).b;
-    ci = smoothstep(0.42, 0.95, ci) * 0.42 * fade;
+    ci = smoothstep(0.50, 1.0, ci) * 0.34 * fade;
     c = mix(c, uSunCol * 0.24 + uAmbSky * 0.70 + uGlow * pow(sat(sd), 5.0) * 0.4, ci);
 
-    vec2 uv = rd.xz * inv * 0.062 + uCloud.yz;
-    float det, d2;
+    vec2 uv = rd.xz * inv * 0.047 + uCloud.yz;
+    float det;
     float dn = cloudD(uv, uCloud.x, det);
     if (dn > 0.003) {
-      vec2 ld = normalize(uSunDir.xz + 1e-4) * (0.012 + 0.022 * (1.0 - uSunDir.y));
-      float s1 = cloudD(uv + ld * 0.6, uCloud.x, d2);
-      float s2 = cloudD(uv + ld * 1.6, uCloud.x, d2);
-      float lit = exp(-(s1 * 0.85 + s2 * 0.75) * 1.25);
-      float edge = pow(1.0 - dn, 2.0);
-      vec3 sunc = uSunCol * (0.16 + 0.50 * lit) * (0.85 + 0.3 * det);
-      vec3 shade = uAmbSky * 0.74 + uHor * 0.17;
-      vec3 cc = shade * (0.62 + 0.38 * lit) + sunc;
-      cc += uSunCol * pow(sat(sd), 14.0) * edge * 0.9;
+      // Bayangan diri: telusuri ketebalan ke arah matahari dalam empat langkah.
+      vec2 ld = normalize(uSunDir.xz + 1e-4) * (0.007 + 0.016 * (1.0 - uSunDir.y));
+      float od = cloudS(uv + ld * 0.5, uCloud.x) * 0.9 + cloudS(uv + ld * 1.2, uCloud.x) * 0.8 + cloudS(uv + ld * 2.3, uCloud.x) * 0.6 + cloudS(uv + ld * 4.0, uCloud.x) * 0.4;
+      float lit = exp(-od * 0.95);
+      float body = smoothstep(0.0, 0.85, dn);
+      // Dasar awan lebih gelap bila dilihat dari bawah, puncaknya terang.
+      float under = body * (0.35 + 0.65 * rd.y);
+      vec3 sunc = uSunCol * (0.12 + 0.62 * lit) * (0.88 + 0.24 * det);
+      vec3 shade = uAmbSky * 0.80 + uHor * 0.20;
+      vec3 cc = shade * (0.96 - 0.44 * under) + sunc * (1.0 - 0.42 * under);
+      cc += uSunCol * pow(sat(sd), 10.0) * (1.0 - body) * 0.95;
       cc = mix(cc, cc * vec3(0.40, 0.44, 0.52), sat(uCloud.x * 2.0 - 1.15));
-      c = mix(c, cc + uFlash * 1.6, dn * fade * 0.97);
+      c = mix(c, cc + uFlash * 1.6, smoothstep(0.0, 0.55, dn) * fade * 0.98);
     }
   }
   // Garis cakrawala menyatu dengan kabut.
@@ -179,11 +185,11 @@ export function setSky(sky: Sky, hour: number, storm: number, eclipse: number): 
     }
     u.value.setRGB(r, gg, b);
   };
-  set(U.uSunCol, 'sun', g, 1 - storm * 0.70);
+  set(U.uSunCol, 'sun', g, 1 - storm * 0.88);
   set(U.uZen, 'zen', g, 1 - storm * 0.42);
   set(U.uHor, 'hor', g, 1 - storm * 0.38);
   set(U.uGlow, 'glow', g, 1 - storm * 0.9);
-  set(U.uAmbSky, 'amb', g, 1 - storm * 0.30);
+  set(U.uAmbSky, 'amb', g, 1 - storm * 0.18);
   set(U.uAmbGnd, 'gnd', g, 1 - storm * 0.30);
   U.uNight.value = Math.max(night * (1 - storm * 0.8), eclipse * 0.7);
   U.uEclipse.value = eclipse;

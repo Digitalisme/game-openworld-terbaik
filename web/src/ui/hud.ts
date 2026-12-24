@@ -55,8 +55,8 @@ export class Hud {
         <div class="label-slot bekal"><div class="slot kecil">${icon('mangga', 22)}<b>0</b></div><span></span></div>
         <div class="label-slot jurus"><div class="slot"><span class="ik"></span><span class="dingin"></span><span class="angka"></span></div><span></span></div>
       </div>
-      <div class="prompt" hidden></div><div class="fps" hidden></div>`;
-    for (const k of ['nyawa', 'uang', 'bulu', 'misi', 'waktu', 'toast', 'papan', 'bos', 'hitung', 'stamina', 'bekal', 'jurus', 'prompt', 'fps', 'kanan', 'mini']) this.refs[k] = $(`.${k}`, this.root);
+      <div class="petunjuk" aria-live="polite" hidden></div><div class="prompt" hidden></div><div class="fps" hidden></div>`;
+    for (const k of ['nyawa', 'uang', 'bulu', 'misi', 'waktu', 'toast', 'papan', 'bos', 'hitung', 'stamina', 'bekal', 'jurus', 'prompt', 'petunjuk', 'fps', 'kanan', 'mini']) this.refs[k] = $(`.${k}`, this.root);
     this.mini = $<HTMLCanvasElement>('.mini canvas', this.root);
     document.querySelectorAll('.logo').forEach((e) => (e.innerHTML = logo()));
   }
@@ -145,6 +145,13 @@ export class Hud {
         this.refs.prompt.innerHTML = keycap(this.inp, a);
         this.refs.prompt.append(text);
       }
+    });
+  }
+  /** Petunjuk belajar: potongan teks dan tombol yang boleh berisi keycap. */
+  hint(html: string | null): void {
+    this.set('petunjuk', html ?? '', () => {
+      this.refs.petunjuk.hidden = !html;
+      if (html) this.refs.petunjuk.innerHTML = html;
     });
   }
   toast(text: string, ic?: string): void {

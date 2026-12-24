@@ -5,7 +5,7 @@ export async function mulai(out, save = {}, opt = {}) {
   await g.ev((s) => {
     const { game, menu } = nusa;
     game.ui.clear();
-    const f = { v: 1, hero: 'raka', pos: [-196, 0, 596, 2.4], hour: 9, shrines: ['pesisir'], towers: [], chests: [], campChests: [], camps: [], feathers: [], offered: 0, kepeng: 50, items: { mangga: 2, nasi: 1, jamu: 1 }, hp: 100, hpMax: 100, staMax: 100, asah: 0, quests: { utama: { step: 2, n: 0, done: false } }, tracked: 'utama', horse: false, regions: [], finale: false, play: 0, skill: 0 };
+    const f = { v: 1, hero: 'raka', pos: [-196, 0, 596, 2.4], hour: 9, shrines: ['pesisir'], towers: [], chests: [], campChests: [], camps: [], feathers: [], offered: 0, kepeng: 50, items: { mangga: 2, nasi: 1, jamu: 1 }, hp: 100, hpMax: 100, staMax: 100, asah: 0, quests: { utama: { step: 2, n: 0, done: false } }, tracked: 'utama', horse: false, regions: [], finale: false, play: 0, skill: 0, lessons: ['gerak', 'kamera', 'lari', 'tempur', 'terbang', 'jurus'] };
     menu.start({ ...f, ...s }, true);
   }, save);
   await g.run(0.4);
