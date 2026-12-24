@@ -31,6 +31,7 @@ void main(){
 const FRAG = /* glsl */ `
 uniform sampler2DArray tDetail;
 uniform sampler2D tWater;
+uniform vec4 uLush;
 varying vec3 vP;
 varying float vDist;
 
@@ -59,6 +60,9 @@ void main(){
   // Warna dan normal detail: dua skala supaya ubin tidak terlihat berulang.
   vec3 dg = detail(vP.xz * 0.24, 0.0), dg2 = detail(vP.xz * 0.053, 0.0);
   vec3 c = grassColor(reg, n1, n2, vP.y) * mix(1.0, dg.r * 1.35 + 0.42, near * 0.85) * mix(1.0, dg2.r * 0.9 + 0.62, mid * 0.6);
+  // Tanah di sela helai rumput lebih teduh daripada ujung helainya.
+  float under = smoothstep(0.10, 0.42, n2.r + 0.12 + reg.g * 0.3) * smoothstep(0.72, 0.84, N0.y) * smoothstep(uLush.z, uLush.z * 0.35, distance(vP.xz, uLush.xy));
+  c *= mix(vec3(1.0), vec3(0.62, 0.56, 0.60), under * uLush.w * (1.0 - 0.7 * reg.r));
   vec2 dn = (dg.gb - 0.5) * near * 0.9;
   if (ash > 0.01) {
     vec3 da = detail(vP.xz * 0.20, 4.0);
@@ -67,7 +71,7 @@ void main(){
   }
   if (sand > 0.01) {
     vec3 ds = detail(vP.xz * 0.17, 1.0);
-    vec3 col = mix(vec3(0.71, 0.55, 0.34), vec3(0.80, 0.67, 0.46), n2.r) * (0.62 + ds.r * 0.82);
+    vec3 col = mix(vec3(0.62, 0.465, 0.275), vec3(0.70, 0.565, 0.375), n2.r) * (0.62 + ds.r * 0.82);
     col = mix(col, vec3(0.10, 0.092, 0.095) * (0.7 + ds.r), smoothstep(0.25, 0.7, reg.b));
     c = mix(c, col, sand); dn = mix(dn, (ds.gb - 0.5) * near * 0.9, sand);
   }
@@ -118,7 +122,8 @@ void main(){
 
   float sun = mountainSun(lit) * cloudShade(vP.xz);
   if (vDist < 170.0 && sun > 0.01) sun *= shadowAt(vP, N0, gl_FragCoord.xy);
-  float ao = lit.b * lit.b * 0.75 + 0.25;
+  // Di rimba, cahaya yang lolos dari tajuk ikut menerangi lantainya.
+  float ao = (lit.b * lit.b * 0.75 + 0.25) * (1.0 + 0.7 * reg.r);
   vec3 col = lightSurface(c, N, V, vP, sun, ao, 0.12, 0.0);
 
   // Kilap basah dan sawah tergenang memantulkan langit.
@@ -153,6 +158,9 @@ export class Terrain {
   /** Tinggi kamera di atas tanah, dihaluskan supaya detail tidak berdenyut saat terbang. */
   private agl = { value: 2 };
   private last = new THREE.Vector3(0, -999, 0);
+
+  /** Tempat rumput tumbuh: pusat x dan z, jari-jari, dan kerapatannya. */
+  readonly lush = { value: new THREE.Vector4(0, 0, 40, 1) };
 
   constructor(core: Core, grid: number, range: number, detail: THREE.Texture, water: THREE.Texture) {
     this.grid = grid;
@@ -208,7 +216,7 @@ export class Terrain {
     const m = new THREE.ShaderMaterial({
       vertexShader: COMMON + VERT,
       fragmentShader: COMMON + SHADOW + GROUND + FRAG,
-      uniforms: shared({ uGrid: { value: grid }, uR0: { value: range }, uAgl: this.agl }),
+      uniforms: shared({ uGrid: { value: grid }, uR0: { value: range }, uAgl: this.agl, uLush: this.lush }),
       defines: { ...DEFS },
     });
     this.mesh = new THREE.Mesh(g, m);

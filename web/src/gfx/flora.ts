@@ -34,6 +34,10 @@ void main(){
   float fl = sin(uTime * 3.7 + ph * 5.0 + dot(position, vec3(2.3, 1.7, 2.9))) * 0.055 * w * (0.5 + uWind.z * 0.5) * uSway;
   P += vec3(fl, fl * 0.6, -fl);
   #endif
+  #ifdef SEAFLOOR
+  // Dari atas air pada sudut landai, yang terlihat hanya pantulan langit; karangnya menyusut ke dasar.
+  if (cameraPosition.y > 0.0) P *= smoothstep(0.09, 0.26, cameraPosition.y / max(distance(cameraPosition.xz, iPos.xz), 0.1));
+  #endif
   P += iPos.xyz;
   vP = P; vN = N;
   vec2 uvw = worldUv(iPos.xz);
@@ -104,7 +108,9 @@ void main(){
   if (sun > 0.01) sun *= shadowAt(vP, N * (1.0 - leaf * 0.5), gl_FragCoord.xy);
   vec3 col = lightSurface(alb, N, V, vP, sun, vS.y * (0.45 + 0.55 * sat(N.y * 0.5 + 0.6)), mix(0.08, 0.42, leaf), leaf * 0.62);
   #ifdef SEAFLOOR
-  col *= mix(vec3(1.0), vec3(0.42, 0.80, 0.86), sat(-vP.y * 0.16));
+  // Air menyerap warna hangat lebih dulu, lebih terasa bila dilihat dari permukaan.
+  bool dry = cameraPosition.y > 0.0;
+  col *= mix(vec3(1.0), dry ? vec3(0.20, 0.56, 0.60) : vec3(0.42, 0.80, 0.86), sat(-vP.y * (dry ? 0.36 : 0.16)));
   #endif
   gl_FragColor = vec4(applyFog(col, vP, cameraPosition), a);
   #endif

@@ -345,6 +345,8 @@ export class Engine {
     this.props.update(p, pl);
     this.sea.update(c);
     for (const g of this.grass) g.update(focus.x, focus.z);
+    const outer = this.q.grass.at(-1);
+    this.terrain.lush.value.set(focus.x, focus.z, outer ? outer[2] : 1, outer ? [1, 0.75, 0.5, 0.3][this.light] * (this.q.grass.length > 1 ? 1 : 0.6) : 0);
     this.flash.update(dt);
     this.parts.update(dt);
     this.lampPass(focus);

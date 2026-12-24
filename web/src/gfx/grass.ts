@@ -48,6 +48,14 @@ void main(){
   float t = position.y;
   float w = uW * mix(1.0, 0.8, reg.g) * (1.0 + 1.35 * smoothstep(uR * 0.2, uR, d)) * (1.0 - t * t * 0.92);
 
+  // Bunga liar: tangkai tipis dengan kepala berbentuk layangan, tumbuh berkelompok.
+  float lot = fract(r * 57.3 + aSeed.w * 13.1);
+  float fl = step(0.998 - 0.048 * smoothstep(0.46, 0.68, n2.g), lot) * (1.0 - paddy) * (1.0 - reg.g) * step(d, 26.0);
+  float head = fl * step(0.89, position.z);
+  t = mix(t, position.z, fl);
+  w = mix(w, position.z > 0.90 && position.z < 0.97 ? 0.027 : 0.005, fl);
+  h *= 1.0 + 0.10 * fl;
+
   float a = aSeed.w * 6.283 + r * 40.0;
   vec2 side = vec2(cos(a), sin(a));
   // Angin: gulungan besar plus getar kecil.
@@ -66,16 +74,18 @@ void main(){
   P.xz += side * position.x * w + bend * k * h * 0.72;
   P.y += h * t * (1.0 - 0.26 * dot(bend, bend) * t);
   // Tebalkan helai yang menyamping dari kamera.
-  vP = P; vT = t; vS = vec2(mountainSun(lit) * cloudShade(p), lit.b);
+  vP = P; vT = t; vS = vec2(mountainSun(lit) * cloudShade(p), lit.b * (1.0 + 0.7 * reg.r));
   vN = normalize(mix(Ng, vec3(side.y * position.x * 0.7 + bend.x * 0.35, 1.0, -side.x * position.x * 0.7 + bend.y * 0.35), 0.45));
   vec3 c = grassColor(reg, n1, n2, y);
   c = mix(c, paddyColor(max(kind, 0.4), n2.r), paddy);
-  vec3 tip = c * vec3(1.24, 1.32, 1.10) + vec3(0.006, 0.012, 0.0);
+  vec3 tip = c * vec3(1.12, 1.22, 1.02) + vec3(0.004, 0.010, 0.0);
   c = mix(c * 0.56, tip, t * 0.94 + 0.06) * (0.76 + 0.40 * aSeed.w);
-  // Bunga rumput liar.
-  float fl = step(0.985, fract(r * 57.3 + aSeed.w * 13.1)) * (1.0 - paddy) * step(0.72, t) * (1.0 - reg.g) * step(d, 26.0);
-  vec3 fc = fract(r * 91.7) < 0.45 ? vec3(0.95, 0.85, 0.42) : (fract(r * 91.7) < 0.75 ? vec3(0.92, 0.90, 0.88) : vec3(0.85, 0.24, 0.30));
-  vC = mix(c, fc, fl);
+  // Tiap helai sedikit lebih kuning atau lebih biru daripada tetangganya.
+  c *= mix(vec3(0.84, 1.00, 0.86), vec3(1.10, 1.02, 0.92), fract(aSeed.w * 7.7 + r * 3.1));
+  // Satu kelompok hampir sewarna, seperti hamparan bunga sungguhan.
+  float hue = fract(n1.r * 2.3 + n1.b * 1.7 + fract(r * 91.7) * 0.22);
+  vec3 fc = hue < 0.30 ? vec3(0.78, 0.50, 0.08) : hue < 0.58 ? vec3(0.64, 0.60, 0.52) : hue < 0.82 ? vec3(0.62, 0.09, 0.12) : vec3(0.36, 0.19, 0.54);
+  vC = mix(c, fc * (position.z > 0.97 ? 1.0 : 0.84), head);
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
 }`;
 
@@ -101,10 +111,12 @@ export class Grass {
     const idx: number[] = [];
     for (let i = 0; i < segs; i++) {
       const t = i / segs;
-      pos.push(-1, t, 0, 1, t, 0);
+      // Sumbu z menyimpan tinggi titik yang sama bila helai ini menjadi bunga.
+      const f = i === 0 ? 0 : i === segs - 1 ? 0.92 : i === segs - 2 ? 0.84 : (i / (segs - 2)) * 0.84;
+      pos.push(-1, t, f, 1, t, f);
       if (i < segs - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
-    pos.push(0, 1, 0);
+    pos.push(0, 1, 1);
     const l = (segs - 1) * 2;
     idx.push(l, l + 1, l + 2);
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

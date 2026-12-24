@@ -212,6 +212,11 @@ export function setSky(sky: Sky, hour: number, storm: number, eclipse: number): 
   set(U.uGlow, 'glow', g, 1 - storm * 0.9);
   set(U.uAmbSky, 'amb', g, 1 - storm * 0.18);
   set(U.uAmbGnd, 'gnd', g, 1 - storm * 0.30);
+  // Senja: matahari sudah hilang dan bulan belum terang. Langit yang menyala menggantikan keduanya,
+  // supaya peralihannya tidak lebih gelap daripada malam.
+  const dusk = Math.exp(-(((e + 0.05) / 0.08) ** 2)) * (1 - eclipse);
+  U.uAmbSky.value.multiplyScalar(1 + 0.85 * dusk);
+  U.uAmbGnd.value.multiplyScalar(1 + 1.1 * dusk);
   U.uNight.value = Math.max(night * (1 - storm * 0.8), eclipse * 0.7);
   U.uEclipse.value = eclipse;
   // Cahaya kunci berpindah ke bulan saat malam, diredupkan di peralihan.

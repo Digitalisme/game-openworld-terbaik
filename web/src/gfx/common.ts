@@ -184,8 +184,8 @@ vec3 lightSurface(vec3 alb, vec3 N, vec3 V, vec3 P, float sun, float ao, float w
 /** Warna dasar tanah; dipakai medan dan rumput supaya menyatu. */
 export const GROUND = /* glsl */ `
 const vec3 C_GRASS = vec3(0.150, 0.262, 0.042);
-const vec3 C_GRASS2 = vec3(0.262, 0.330, 0.062);
-const vec3 C_JUNGLE = vec3(0.062, 0.158, 0.030);
+const vec3 C_GRASS2 = vec3(0.226, 0.316, 0.060);
+const vec3 C_JUNGLE = vec3(0.076, 0.176, 0.036);
 const vec3 C_DRY = vec3(0.520, 0.352, 0.106);
 const vec3 C_HIGH = vec3(0.140, 0.236, 0.082);
 const vec3 C_ASH = vec3(0.070, 0.062, 0.064);
