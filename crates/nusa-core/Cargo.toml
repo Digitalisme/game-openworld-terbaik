@@ -1,0 +1,8 @@
+[package]
+name = "nusa-core"
+version = "1.0.0"
+edition = "2021"
+description = "Inti simulasi Layang Nusa: dunia, fisika, AI, dan sintesis suara."
+
+[lib]
+crate-type = ["cdylib", "rlib"]

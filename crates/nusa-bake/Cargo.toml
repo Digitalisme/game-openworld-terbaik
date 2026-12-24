@@ -1,0 +1,8 @@
+[package]
+name = "nusa-bake"
+version = "1.0.0"
+edition = "2021"
+description = "Memahat kepulauan Layang Nusa menjadi berkas dunia yang dimuat game."
+
+[dependencies]
+nusa-core = { path = "../nusa-core" }
