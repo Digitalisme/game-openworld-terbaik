@@ -214,10 +214,23 @@ export class Engine {
     this.butterflies = new Flock(this.items.get('kupu')!, fm([16, 0.07], 0xf0b24a), low ? 6 : 14);
     this.scene.add(this.terrain.mesh, this.sky.mesh, this.sea.group, ...this.grass.map((g) => g.mesh), this.flora.group, this.props.group, this.parts.mesh, this.rain.mesh, this.plume.mesh, this.flash.group, this.birds.mesh, this.fish.mesh, this.butterflies.mesh);
     this.beringin(propGeo);
+    this.flash.prime();
     this.post = new Post(q.samples, q.bloom, q.rays, q.sharpen);
     this.resize();
     progress(0.96, 'Menyalakan matahari');
     await breathe();
+  }
+
+  /**
+   * Kirim semua shader ke pengompilasi sekaligus sebelum bingkai pertama. Peramban mengerjakannya
+   * paralel, dan tidak ada sentakan saat hujan, tebasan, atau ikan pertama kali terlihat.
+   */
+  async warm(): Promise<void> {
+    const r = this.r;
+    r.setRenderTarget(this.post.scene);
+    const jobs = [r.compileAsync(this.scene, this.cam), this.sh.warm(r, this.scene), ...this.post.warm(r)];
+    r.setRenderTarget(null);
+    await Promise.race([Promise.all(jobs), new Promise((f) => setTimeout(f, 20000))]);
   }
 
   /** Tajuk beringin raksasa: rumpun trembesi besar di atas batang dari props. */

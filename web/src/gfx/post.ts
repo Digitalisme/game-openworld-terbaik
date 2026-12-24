@@ -136,6 +136,13 @@ export class Post {
     this.final.uniforms.uRes.value.set(w, h);
   }
 
+  warm(r: THREE.WebGLRenderer): Promise<unknown>[] {
+    return [this.down, this.up, this.ray, this.final].map((m) => {
+      this.quad.material = m;
+      return r.compileAsync(this.qs, this.qc);
+    });
+  }
+
   private pass(r: THREE.WebGLRenderer, m: THREE.ShaderMaterial, t: THREE.WebGLRenderTarget | null): void {
     this.quad.material = m;
     r.setRenderTarget(t);

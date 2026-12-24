@@ -43,6 +43,17 @@ export class Shadows {
     this.casters = this.casters.filter((c) => c.mesh !== mesh);
   }
 
+  /** Kompilasi material kedalaman semua pelempar bayangan. */
+  warm(r: THREE.WebGLRenderer, scene: THREE.Scene): Promise<unknown> {
+    for (const c of this.casters) {
+      c.main = c.mesh.material;
+      c.mesh.material = c.depth;
+    }
+    const p = r.compileAsync(scene, this.cam[0]);
+    for (const c of this.casters) c.mesh.material = c.main;
+    return p;
+  }
+
   render(r: THREE.WebGLRenderer, scene: THREE.Scene, focus: THREE.Vector3, forward: THREE.Vector3): void {
     this.frame++;
     for (const c of this.casters) {

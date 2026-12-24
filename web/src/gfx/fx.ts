@@ -261,6 +261,10 @@ export class Flashes {
     this.arc.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     this.arc.setIndex(idx);
   }
+  /** Contoh tersembunyi dari kedua bentuk, supaya shadernya ikut dikompilasi saat memuat. */
+  prime(): void {
+    for (const k of [0, 1] as const) this.add(k, new THREE.Vector3(), 0, 0, 1, 0, 0).m.visible = false;
+  }
 
   /** kind: 0 tebasan, 1 cincin kejut, 2 penanda bahaya. */
   add(kind: 0 | 1 | 2, p: THREE.Vector3, yaw: number, tilt: number, scale: number, color: number, life: number, grow = 0): (typeof this.pool)[number] {

@@ -88,6 +88,8 @@ async function boot(): Promise<void> {
   });
 
   menu.title();
+  msg.textContent = 'Menyalakan lentera';
+  await eng.warm();
   let last = performance.now();
   let stop = false;
   const manual = url.has('uji');
