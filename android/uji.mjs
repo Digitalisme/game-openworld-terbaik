@@ -117,9 +117,10 @@ gerak(3, 1, 0, 3, 2, 0, 3, 9, 0);
 await tidur(300);
 await digambar();
 layar('2-kampung');
-// Ponsel diputar mendatar: permainannya ikut, tanpa dimuat ulang.
-sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1');
-cek('ikut berputar mendatar', !!(await sampai(15, () => js('innerWidth > innerHeight && !!window.nusa'))), await js('`${innerWidth}x${innerHeight}`'));
+// Ponsel dimiringkan lewat sensornya, dengan putar otomatis terkunci: permainannya tetap ikut, tanpa dimuat ulang.
+sh('settings put system accelerometer_rotation 0');
+adb('emu', 'sensor', 'set', 'acceleration', '9.81:0.2:0.3');
+cek('ikut berputar mendatar', !!(await sampai(20, () => js('innerWidth > innerHeight && !!window.nusa'))), await js('`${innerWidth}x${innerHeight}`'));
 await js('(nusa.game.ui.clear(), nusa.inp.use("touch"), nusa.game.refreshTouch(), true)');
 await digambar();
 layar('2-mendatar');
