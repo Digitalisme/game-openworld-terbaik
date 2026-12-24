@@ -44,7 +44,8 @@ for (const f of files.sort()) {
 }
 flush();
 const html = readFileSync(path.join(src, 'index.html'), 'utf8').replace(/\s*<link rel="(manifest|icon|apple-touch-icon)"[^>]*>/g, '');
-writeFileSync(path.join(dst, 'index.html'), html.replace(/\s*<script type="module"/, `\n  <script>window.__PAKET__=${JSON.stringify(map)}</script>\n  <script type="module"`));
+cpSync(path.resolve(root, '../docs/media/sampul.jpg'), path.join(dst, 'thumb.jpg'));
+writeFileSync(path.join(dst, 'index.html'), html.replace('</title>', '</title>\n<link rel="artifact-thumbnail" href="thumb.jpg">').replace(/\s*<script type="module"/, `\n  <script>window.__PAKET__=${JSON.stringify(map)}</script>\n  <script type="module"`));
 const out = [];
 const list = (d) => readdirSync(d).forEach((f) => {
   const p = path.join(d, f);

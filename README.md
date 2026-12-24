@@ -1,5 +1,7 @@
 # Layang Nusa
 
+![Layang Nusa: kepulauan dengan gunung berapi dan kampung di tepi pantai](docs/media/sampul.jpg)
+
 Game petualangan dunia terbuka yang berjalan di peramban. Kamu anak pembuat layangan di Kampung Muara. Buto Kala menelan cahaya tujuh lentera, dan orang-orang mulai lupa jalan pulang. Terbanglah dengan layangan berangka bulu Garuda dan nyalakan semuanya lagi.
 
 ![Kepulauan Nusa saat matahari baru terbit: kampung, sawah teras, dan Gunung Kala](docs/media/nusa.webp)
@@ -95,4 +97,4 @@ Skrip `tools/test/t_*.mjs` menggerakkan permainan sungguhan lewat Playwright: se
 
 - Kualitas grafis dipilih otomatis dari perangkat dan resolusinya menyesuaikan saat berat. Kalau masih tersendat, turunkan di Pengaturan.
 - Semua pengujian dilakukan di Chromium tanpa GPU. Laju gambar di ponsel dan kartu grafis sungguhan belum pernah diukur.
-- Kemajuan tersimpan di peramban tempat kamu bermain dan tidak berpindah antar perangkat.
+- Di situs mandiri, kemajuan tersimpan di peramban tempat kamu bermain. Saat dibuka sebagai artifact Claude, kemajuan ikut akunmu dan bisa dilanjutkan di perangkat lain.
