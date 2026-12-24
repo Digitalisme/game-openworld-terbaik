@@ -35,6 +35,8 @@ t_bos
 t_akhir
 t_sentuh datar
 t_sentuh tegak
+t_kecil 640x360
+t_kecil 360x640
 t_stik
 t_setelan
 t_awan 123

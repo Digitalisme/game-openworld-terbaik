@@ -45,7 +45,7 @@ Pemeriksaan sebelum diserahkan. Semua baris harus LULUS, dan setiap LULUS menyeb
 | Pemeriksaan | Hasil | Bukti |
 | --- | --- | --- |
 | Teks | LULUS | Tidak ada tanda pisah panjang, emoji, atau kata promosi; ajakan utama berbunyi "Mulai petualangan" |
-| Ponsel | LULUS | `t_sentuh` di 844×390 dan 390×844 dengan sentuhan ganda sungguhan; tidak ada panel yang meluber, target sentuh 44 px |
+| Ponsel | LULUS | `t_sentuh` di 844×390 dan 390×844 dengan sentuhan ganda sungguhan; `t_kecil` di 640×360 dan 360×640 memastikan tidak ada tombol yang keluar layar, bertumpuk, atau lebih kecil dari 44 px |
 | Angka dan klaim | LULUS | Angka di README dihitung dari data dunia; laju gambar perangkat sungguhan ditulis apa adanya: belum diukur |
 | Kontras | LULUS | 15 pasangan warna dihitung; terendah 4,76:1 (teks tombol utama saat disorot) |
 | Setiap kontrol bekerja | LULUS | `t_setelan`, `t_panel`, `t_peta`, `t_stik`, dan `t_sentuh` menekan semua tombol, isian, dan pin |
