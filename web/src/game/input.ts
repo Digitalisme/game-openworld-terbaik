@@ -38,6 +38,7 @@ export class Input {
   private sprintLatch = false;
   private quiet = false;
   private lost = -1e9;
+  private locked = -1e9;
 
   constructor(private canvas: HTMLElement) {
     addEventListener('keydown', (e) => {
@@ -55,7 +56,10 @@ export class Input {
     });
     // Esc melepas kursor tanpa mengirim tombolnya ke halaman, jadi hilangnya kunci dianggap jeda.
     document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement) return;
+      if (document.pointerLockElement) {
+        this.locked = performance.now();
+        return;
+      }
       if (!this.quiet && !this.menu) {
         this.hits.add('pause');
         this.lost = performance.now();
@@ -79,6 +83,8 @@ export class Input {
     });
     addEventListener('mouseup', (e) => (this.btn &= ~(1 << e.button)));
     addEventListener('mousemove', (e) => {
+      // Peramban kadang mengirim satu lompatan besar tepat setelah kursor dikunci; itu bukan gerakan pemain.
+      if (performance.now() - this.locked < 150 || Math.hypot(e.movementX, e.movementY) > 320) return;
       if (document.pointerLockElement === canvas || (this.btn && !this.menu)) {
         this.mouse.x += e.movementX;
         this.mouse.y += e.movementY;
