@@ -1,0 +1,198 @@
+name: Rilis
+
+# Membangun semua aplikasi lalu menjalankannya di Windows, macOS, Linux, dan emulator Android.
+# Tag seperti v1.0.0 sekaligus menerbitkan hasilnya sebagai rilis GitHub, hanya bila semua uji lulus.
+on:
+  push:
+    tags: ['v*']
+    branches: [claude/friendly-ramanujan-9kuzgi] # SEMENTARA: dihapus sebelum digabung ke main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rilis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Nomor versi sama dengan tag
+        if: github.ref_type == 'tag'
+        run: test "v$(node -p "require('./desktop/package.json').version")" = "$GITHUB_REF_NAME"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: web
+      - uses: actions/upload-artifact@v5
+        with:
+          name: web
+          path: web/dist
+          retention-days: 3
+
+  komputer:
+    needs: web
+    runs-on: ${{ matrix.mesin }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mesin: windows-latest, nama: windows }
+          - { mesin: macos-latest, nama: macos }
+          - { mesin: ubuntu-latest, nama: linux }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/download-artifact@v5
+        with:
+          name: web
+          path: web/dist
+      - run: npm ci && npm run paket
+        working-directory: desktop
+      - name: Jalankan versi portabel dan versi terpasang
+        if: matrix.nama == 'windows'
+        timeout-minutes: 12
+        shell: pwsh
+        run: |
+          $v = (Get-Content desktop/package.json | ConvertFrom-Json).version
+          $portabel = Start-Process "$PWD\desktop\hasil\LayangNusa-$v-Windows-Portabel.exe" "--uji=$PWD\uji\portabel" -PassThru -Wait
+          Start-Process "$PWD\desktop\hasil\LayangNusa-$v-Windows-Pemasang.exe" '/S' -Wait
+          $app = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Layang Nusa.exe' | Select-Object -First 1
+          "terpasang di $($app.FullName)"
+          $terpasang = Start-Process $app.FullName "--uji=$PWD\uji\terpasang" -PassThru -Wait
+          Get-Content uji\portabel\hasil.json, uji\terpasang\hasil.json
+          "kode keluar: portabel $($portabel.ExitCode), terpasang $($terpasang.ExitCode)"
+          if ($portabel.ExitCode -or $terpasang.ExitCode) { exit 1 }
+      - name: Pasang dari dmg dan jalankan
+        if: matrix.nama == 'macos'
+        timeout-minutes: 12
+        run: |
+          v=$(node -p "require('./desktop/package.json').version")
+          mv "desktop/hasil/LayangNusa-$v-macOS-arm64.dmg" "desktop/hasil/LayangNusa-$v-macOS-AppleSilicon.dmg"
+          mv "desktop/hasil/LayangNusa-$v-macOS-x64.dmg" "desktop/hasil/LayangNusa-$v-macOS-Intel.dmg"
+          for jenis in AppleSilicon Intel; do
+            hdiutil attach "desktop/hasil/LayangNusa-$v-macOS-$jenis.dmg" -mountpoint /tmp/dmg -nobrowse -quiet
+            mkdir -p "/tmp/$jenis" && cp -R "/tmp/dmg/Layang Nusa.app" "/tmp/$jenis/"
+            hdiutil detach /tmp/dmg -quiet
+            codesign --verify --deep --strict --verbose=1 "/tmp/$jenis/Layang Nusa.app"
+          done
+          "/tmp/AppleSilicon/Layang Nusa.app/Contents/MacOS/Layang Nusa" "--uji=$PWD/uji/applesilicon"
+          softwareupdate --install-rosetta --agree-to-license > /dev/null 2>&1 || true
+          arch -x86_64 "/tmp/Intel/Layang Nusa.app/Contents/MacOS/Layang Nusa" "--uji=$PWD/uji/intel"
+      - name: Jalankan AppImage dan paket deb
+        if: matrix.nama == 'linux'
+        timeout-minutes: 12
+        run: |
+          v=$(node -p "require('./desktop/package.json').version")
+          xvfb-run -a "desktop/hasil/LayangNusa-$v-Linux.AppImage" "--uji=$PWD/uji/appimage"
+          sudo apt-get update -qq && sudo apt-get install -y -qq "./desktop/hasil/LayangNusa-$v-Linux.deb" > /dev/null
+          xvfb-run -a layang-nusa "--uji=$PWD/uji/deb"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: paket-${{ matrix.nama }}
+          path: |
+            desktop/hasil/LayangNusa-*.exe
+            desktop/hasil/LayangNusa-*.dmg
+            desktop/hasil/LayangNusa-*.AppImage
+            desktop/hasil/LayangNusa-*.deb
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: uji-${{ matrix.nama }}
+          path: |
+            uji/*/*.png
+            uji/*/*.json
+          retention-days: 7
+
+  android:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v5
+        with:
+          name: web
+          path: web/dist
+      - run: ./gradlew --no-daemon assembleDebug assembleRelease
+        working-directory: android
+      - name: Siapkan emulator
+        env:
+          CITRA: system-images;android-35;google_apis;x86_64
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          alat="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$alat/sdkmanager" --install "$CITRA" emulator platform-tools > /dev/null
+          echo no | "$alat/avdmanager" create avd -n uji -k "$CITRA" -d pixel_6 > /dev/null
+          nohup "$ANDROID_HOME/emulator/emulator" -avd uji -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -memory 4096 > emulator.log 2>&1 &
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done; input keyevent 82; settings put global window_animation_scale 0; settings put secure immersive_mode_confirmations confirmed'
+      - name: Jalankan APK di emulator
+        timeout-minutes: 18
+        run: node android/uji.mjs uji/android
+      - run: |
+          v=$(node -p "require('./desktop/package.json').version")
+          cp android/build/outputs/apk/release/layang-nusa-release.apk "LayangNusa-$v-Android.apk"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: paket-android
+          path: LayangNusa-*.apk
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: uji-android
+          path: |
+            uji/android
+            emulator.log
+          retention-days: 7
+
+  terbitkan:
+    if: github.ref_type == 'tag'
+    needs: [komputer, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: paket-*
+          merge-multiple: true
+          path: rilis
+      - uses: actions/download-artifact@v5
+        with:
+          name: web
+          path: web/dist
+      - name: Terbitkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          (cd web/dist && zip -qr "../../rilis/LayangNusa-$v-Web.zip" .)
+          (cd rilis && sha256sum LayangNusa-* > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Layang Nusa $v" --notes-file "docs/rilis/$v.md" rilis/*

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nama">Layang Nusa</string>
+    <string name="lama_judul">Android System WebView perlu diperbarui</string>
+    <string name="lama_isi">Layang Nusa butuh versi %1$d ke atas, sedangkan di perangkat ini masih versi %2$s. Perbarui dulu, lalu buka lagi permainannya.</string>
+    <string name="perbarui">Buka Play Store</string>
+    <string name="tutup">Tutup</string>
+    <color name="tinta">#14212B</color>
+</resources>

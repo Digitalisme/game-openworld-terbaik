@@ -1,3 +1,4 @@
+import { aplikasi } from '../aplikasi';
 import { FISH } from '../data/ikan';
 import { FEATHERS, INTRO, LOADTIPS, QUESTS, SHOP, SHRINES, SHRINE_ORDER, SKILLS } from '../data/story';
 import type { Game } from '../game/game';
@@ -53,9 +54,11 @@ export class Menu {
     add(best ? 'Petualangan baru' : 'Mulai petualangan', () => (best ? this.confirm('Mulai dari awal?', 'Simpanan yang ada akan diganti saat kamu mulai bermain.', 'Mulai dari awal', () => this.choose()) : this.choose()), !best);
     add('Cara bermain', () => this.help());
     add('Pengaturan', () => this.settingsAlone());
-    if (g.inp.device === 'touch' && document.fullscreenEnabled && !document.fullscreenElement) add('Layar penuh', () => this.full(true));
+    if (!aplikasi && g.inp.device === 'touch' && document.fullscreenEnabled && !document.fullscreenElement) add('Layar penuh', () => this.full(true));
     // Hanya tampil bila dijalankan sebagai artifact Claude; di tempat lain tetap tersembunyi.
     nav.insertAdjacentHTML('beforeend', '<claude-share hidden><button type="button" class="tbl">Bagikan ke teman</button></claude-share>');
+    // Di layar penuh tidak ada tombol tutup jendela, jadi aplikasinya menyediakan jalan keluar sendiri.
+    if (aplikasi?.komputer) add('Keluar dari permainan', () => aplikasi?.komputer?.keluar());
     g.ui.clear();
     g.ui.push(e, null);
   }
@@ -221,7 +224,7 @@ export class Menu {
     const g = this.g;
     const url = URL.createObjectURL(b);
     const file = new File([b], 'layang-nusa.jpg', { type: 'image/jpeg' });
-    const e = el('div', 'layar-penuh hadiah jepretan', `<div role="dialog" aria-label="Hasil foto"><img src="${url}" alt="Foto yang baru kamu ambil"><p>Tekan lama atau klik kanan pada gambar untuk menyimpannya.</p><div class="baris"><button type="button" class="tbl terang" autofocus>Kembali memotret</button></div></div>`);
+    const e = el('div', 'layar-penuh hadiah jepretan', `<div role="dialog" aria-label="Hasil foto"><img src="${url}" alt="Foto yang baru kamu ambil"><p>${aplikasi?.tempatFoto ?? 'Tekan lama atau klik kanan pada gambar untuk menyimpannya.'}</p><div class="baris"><button type="button" class="tbl terang" autofocus>Kembali memotret</button></div></div>`);
     const close = () => {
       g.ui.pop(e);
       URL.revokeObjectURL(url);
@@ -235,7 +238,12 @@ export class Menu {
       baris.prepend(s);
       return s;
     };
-    if (g.awan.inside) {
+    if (aplikasi) {
+      const s = add('Simpan foto', async () => {
+        s.disabled = true;
+        s.textContent = (await aplikasi!.foto(b)) ? 'Tersimpan' : 'Gagal menyimpan';
+      });
+    } else if (g.awan.inside) {
       // Unduhan biasa dan menu bagikan diblokir di dalam penampil Claude; pakai jalur resminya.
       const s = add('Simpan foto', async () => {
         const r = await g.awan.download('layang-nusa.jpg', b);
@@ -545,7 +553,7 @@ export class Menu {
       <div class="bidang"><label for="s-getar">Getaran stik dan HP</label><input id="s-getar" type="checkbox"></div>
       <div class="bidang"><label for="s-mini">Tampilkan peta kecil</label><input id="s-mini" type="checkbox"></div>
       <div class="bidang"><label for="s-fps">Tampilkan laju gambar</label><input id="s-fps" type="checkbox"></div>
-      ${document.fullscreenEnabled ? '<div class="bidang"><label for="s-penuh">Layar penuh</label><input id="s-penuh" type="checkbox"></div>' : ''}
+      ${(aplikasi ? aplikasi.komputer : document.fullscreenEnabled) ? '<div class="bidang"><label for="s-penuh">Layar penuh</label><input id="s-penuh" type="checkbox"></div>' : ''}
       </form><p class="kecil ket" style="margin-top:14px"></p>`;
     const I = (id: string) => $<HTMLInputElement>(`#s-${id}`, box);
     const q = I('kualitas') as unknown as HTMLSelectElement;
@@ -582,8 +590,14 @@ export class Menu {
     box.querySelectorAll('input').forEach((i) => i.addEventListener('input', apply));
     const penuh = box.querySelector<HTMLInputElement>('#s-penuh');
     if (penuh) {
-      penuh.checked = !!document.fullscreenElement;
-      penuh.onchange = () => this.full(penuh.checked);
+      const k = aplikasi?.komputer;
+      if (k) {
+        void k.penuh().then((on) => (penuh.checked = on));
+        penuh.onchange = () => void k.penuh(penuh.checked);
+      } else {
+        penuh.checked = !!document.fullscreenElement;
+        penuh.onchange = () => this.full(penuh.checked);
+      }
     }
     q.addEventListener('change', () => {
       s.quality = q.value;

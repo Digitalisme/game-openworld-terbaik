@@ -9,6 +9,7 @@ export async function open(opt = {}) {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ viewport: { width: opt.w ?? 960, height: opt.h ?? 540 }, hasTouch: !!opt.touch, isMobile: !!opt.touch, deviceScaleFactor: opt.dpr ?? 1 });
   const p = await ctx.newPage();
+  if (opt.init) await p.addInitScript(opt.init);
   let n = 0;
   const errors = [];
   p.on('console', (m) => {

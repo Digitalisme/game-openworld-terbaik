@@ -1,0 +1,19 @@
+{
+  "name": "layang-nusa",
+  "productName": "Layang Nusa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Petualangan dunia terbuka tentang layangan, tujuh lentera, dan Kepulauan Nusa.",
+  "homepage": "https://github.com/Digitalisme/game-openworld-terbaik",
+  "author": "Layang Nusa",
+  "main": "main.cjs",
+  "scripts": {
+    "siap": "node siap.mjs",
+    "start": "npm run siap && electron .",
+    "paket": "npm run siap && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}

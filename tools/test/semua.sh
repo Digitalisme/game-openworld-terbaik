@@ -39,6 +39,7 @@ t_sentuh tegak
 t_kecil 640x360
 t_kecil 360x640
 t_stik
+t_aplikasi
 t_setelan
 t_awan 123
 t_awan 456

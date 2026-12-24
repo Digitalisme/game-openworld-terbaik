@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application' version '8.13.0'
+}
+
+// Nomor versinya satu untuk semua aplikasi, dibaca dari desktop/package.json.
+def versi = new groovy.json.JsonSlurper().parse(file('../desktop/package.json')).version
+def angka = versi.tokenize('.')*.toInteger()
+
+android {
+    namespace = 'id.digitalisme.layangnusa'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'id.digitalisme.layangnusa'
+        minSdk = 29
+        targetSdk = 36
+        versionCode = angka[0] * 10000 + angka[1] * 100 + angka[2]
+        versionName = versi
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        // Kunci uji ini sengaja ikut di repo, supaya versi baru bisa dipasang menimpa versi lama tanpa
+        // menghapus simpanan. Ia bukan rahasia dan tidak untuk Play Store; di sana buat kunci sendiri.
+        uji {
+            storeFile = file('kunci-uji.keystore')
+            storePassword = 'layangnusa'
+            keyAlias = 'uji'
+            keyPassword = 'layangnusa'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.uji
+        }
+        release {
+            signingConfig = signingConfigs.uji
+        }
+    }
+    sourceSets {
+        main {
+            assets.srcDirs = [layout.buildDirectory.dir('aset')]
+        }
+    }
+    lint {
+        checkReleaseBuilds = false
+    }
+}
+
+// Berkas game berasal dari web/dist; mode luring peramban tidak dibutuhkan di dalam aplikasi.
+def salinWeb = tasks.register('salinWeb', Sync) {
+    from('../web/dist') {
+        exclude 'sw.js', 'manifest.webmanifest'
+    }
+    into layout.buildDirectory.dir('aset/web')
+    doFirst {
+        if (!file('../web/dist/index.html').exists()) throw new GradleException('web/dist belum ada. Jalankan "npm run build" di folder web dulu.')
+    }
+}
+tasks.named('preBuild') {
+    dependsOn salinWeb
+}

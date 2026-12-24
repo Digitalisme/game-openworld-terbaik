@@ -1,0 +1,70 @@
+# Susunan paket komputer. Dijalankan di Actions (.github/workflows/rilis.yml) pada mesin sistem masing-masing.
+appId: id.digitalisme.layangnusa
+productName: Layang Nusa
+copyright: Layang Nusa
+directories:
+  output: hasil
+  buildResources: build
+files:
+  - main.cjs
+  - preload.cjs
+  - ikon.png
+  - web/**
+  # Mode luring peramban tidak diperlukan: semua berkas sudah ada di dalam aplikasi.
+  - '!web/sw.js'
+  - '!web/manifest.webmanifest'
+electronLanguages: [id, en, en-US]
+publish: null
+toolsets:
+  # Peluncur AppImage yang tidak lagi membutuhkan libfuse2.
+  appimage: 1.0.3
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
+  grantFileProtocolExtraPrivileges: false
+
+win:
+  icon: build/icon.png
+  target:
+    - { target: nsis, arch: x64 }
+    - { target: portable, arch: x64 }
+nsis:
+  artifactName: LayangNusa-${version}-Windows-Pemasang.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: Layang Nusa
+  installerLanguages: [id_ID, en_US]
+  language: '1057'
+portable:
+  artifactName: LayangNusa-${version}-Windows-Portabel.${ext}
+  splashImage: build/splash.bmp
+
+mac:
+  icon: build/icon-mac.png
+  category: public.app-category.adventure-games
+  # Tanda tangan lokal: tanpa ini Mac berprosesor Apple menolak menjalankannya sama sekali.
+  identity: '-'
+  hardenedRuntime: false
+  target:
+    - { target: dmg, arch: [arm64, x64] }
+dmg:
+  artifactName: LayangNusa-${version}-macOS-${arch}.${ext}
+  title: Layang Nusa
+
+linux:
+  icon: build/icon.png
+  executableName: layang-nusa
+  category: Game
+  synopsis: Petualangan dunia terbuka tentang layangan dan tujuh lentera
+  maintainer: Layang Nusa <tidak-ada@layang-nusa.invalid>
+  target:
+    - { target: AppImage, arch: x64 }
+    - { target: deb, arch: x64 }
+appImage:
+  artifactName: LayangNusa-${version}-Linux.${ext}
+deb:
+  artifactName: LayangNusa-${version}-Linux.${ext}

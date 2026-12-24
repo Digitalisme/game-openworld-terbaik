@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Untuk ikon satu warna yang mengikuti tema ponsel. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="768" android:viewportHeight="768">
+    <group android:translateX="128" android:translateY="128">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="16" android:strokeLineCap="round" android:pathData="M302,384c44,22 -34,52 14,84" />
+        <group android:rotation="-13" android:pivotX="256" android:pivotY="224">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="18" android:strokeLineJoin="round" android:pathData="M256,62l122,122l-122,214l-122,-214zM256,62v336M134,184l122,34l122,-34" />
+        </group>
+    </group>
+</vector>

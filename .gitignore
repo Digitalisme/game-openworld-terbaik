@@ -7,3 +7,8 @@ web/dist-artifact.files.json
 __pycache__/
 /shots/
 .DS_Store
+desktop/web/
+desktop/hasil/
+android/build/
+android/.gradle/
+/uji/

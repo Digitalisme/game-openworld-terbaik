@@ -1,4 +1,5 @@
 import './ui/style.css';
+import { aplikasi } from './aplikasi';
 import { Sound } from './audio';
 import { LOADTIPS } from './data/story';
 import { Game } from './game/game';
@@ -81,6 +82,14 @@ async function boot(): Promise<void> {
     }
   });
   addEventListener('pagehide', () => game.persist(true));
+  // Tombol kembali Android: tutup panel atau jeda dulu; baru di layar judul aplikasinya boleh ditutup (false).
+  Object.assign(window, {
+    nusaKembali: () => {
+      if (ui.top?.classList.contains('judul')) return false;
+      inp.press(ui.open ? 'back' : 'pause');
+      return true;
+    },
+  });
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     game.persist();
@@ -88,6 +97,8 @@ async function boot(): Promise<void> {
   });
 
   menu.title();
+  // Peramban menunggu sentuhan pertama sebelum mengizinkan suara; aplikasi tidak perlu.
+  if (aplikasi) snd.start();
   msg.textContent = 'Menyalakan lentera';
   await eng.warm();
   let last = performance.now();
@@ -120,10 +131,12 @@ async function boot(): Promise<void> {
     planes: frustumPlanes,
   };
   (window as unknown as Record<string, unknown>).ready = true;
+  // Terbaca di catatan sistem Android; dipakai uji aplikasi untuk tahu kapan dunia selesai dimuat.
+  if (aplikasi) console.info('Layang Nusa siap');
 }
 
 // Situs mandiri bisa dipasang ke layar utama dan dibuka tanpa internet.
-if (import.meta.env.PROD && 'serviceWorker' in navigator && !('__PAKET__' in window)) {
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !aplikasi && !('__PAKET__' in window)) {
   addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 
