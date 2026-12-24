@@ -280,7 +280,10 @@ export class Flashes {
           vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
           fragmentShader: COMMON + /* glsl */ `varying vec2 vUv; uniform float uT, uKind; uniform vec3 uCol;
             void main(){ float a;
-              if (uKind < 0.5) { float h = smoothstep(0.0, 0.25, uT * 1.5 - vUv.x * 0.85 + 0.1); a = h * pow(vUv.y, 1.7) * (1.0 - uT) * smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.7, vUv.x); a *= 0.7 + 0.6 * texture2D(tNoise, vec2(vUv.x * 0.7, vUv.y * 0.3)).r; }
+              if (uKind < 0.5) { float h = smoothstep(0.0, 0.25, uT * 1.5 - vUv.x * 0.85 + 0.1); // Sabit tipis: tepi luar tajam, ekor ke dalam cepat menghilang.
+                float e = vUv.y, b = smoothstep(0.45, 0.93, e) * smoothstep(1.0, 0.95, e);
+                a = h * (b * b * 0.95 + 0.10 * e * e * smoothstep(1.0, 0.96, e)) * pow(1.0 - uT, 1.4) * smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.66, vUv.x);
+                a *= 0.55 + 0.9 * texture2D(tNoise, vec2(vUv.x * 0.7, vUv.y * 0.3)).r; }
               else { vec2 q = vUv * 2.0 - 1.0; float r = length(q);
                 if (uKind < 1.5) a = smoothstep(0.24, 0.0, abs(r - 0.84)) * (1.0 - uT) * step(r, 1.0);
                 else { a = smoothstep(0.05, 0.0, abs(r - 0.95)) + step(r, 0.95) * 0.08 + smoothstep(0.08, 0.0, abs(r - uT * 0.95)) * 0.8; a *= 0.8 + 0.2 * sin(uTime * 22.0); } }

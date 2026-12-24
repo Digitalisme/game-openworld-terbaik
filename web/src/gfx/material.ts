@@ -137,7 +137,7 @@ void main(){
     float f = 0.90 + 0.10 * sin(uTime * 7.0 + vP.x * 3.0) * sin(uTime * 11.3 + vP.z);
     col = mix(col, alb * f * 4.6, uEmit);
   }
-  col = mix(col, vec3(3.2, 2.6, 2.0), uFlashHit * 0.65);
+  col = mix(col, vec3(2.3, 1.55, 0.95), uFlashHit * uFlashHit * 0.5);
   if (uDissolve > 0.0) col += vec3(5.0, 1.7, 0.35) * smoothstep(0.10, 0.0, texture2D(tNoise, vL.xy * 0.9 + vL.z * 0.4).r - uDissolve);
   gl_FragColor = vec4(applyFog(col, vP, cameraPosition), 1.0);
   #endif

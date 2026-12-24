@@ -116,7 +116,7 @@ export class Crew {
         const dist = v.pos.distanceTo(cam);
         // Tokoh jauh cukup diperbarui separuh laju.
         if (dist < 55 || (this.frame + id) % 2 === 0) v.actor.update(dist < 55 ? dt : dt * 2);
-        v.actor.uniforms.uFlashHit.value = d[o + 14];
+        v.actor.uniforms.uFlashHit.value = d[o + 14] * (v.kind === KIND.KALA ? 0.5 : 1);
         if (st === 9) v.actor.uniforms.uDissolve.value = Math.max(0, (t - 1.0) / 1.35) * 0.95;
       }
       if (v.sail) v.sail.rotation.y = Math.sin(performance.now() * 0.0006 + id) * 0.12 + 0.35;

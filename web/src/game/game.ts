@@ -597,8 +597,8 @@ export class Game {
           this.cam.kick(0.16);
           this.slowmo(0.06, 0.05);
           this.inp.rumble(0.45, 0.3, 80);
-          P.emit(12, { p: at, spread: 5.5, size: 0.10, life: 0.28, color: [3, 2.1, 0.9], color2: [2, 0.5, 0.1], add: 1, shape: 1, drag: 5 });
-          P.emit(3, { p: at, spread: 0.6, size: 0.36, grow: 1.4, life: 0.15, color: [1.4, 1.05, 0.6], add: 1 });
+          P.emit(12, { p: at, spread: 5.5, size: 0.085, life: 0.28, color: [2.6, 1.5, 0.45], color2: [1.4, 0.3, 0.05], add: 1, shape: 1, drag: 5 });
+          P.emit(2, { p: at, spread: 0.5, size: 0.26, grow: 1.2, life: 0.13, color: [1.1, 0.60, 0.20], add: 1 });
           break;
         }
         case 10:
@@ -996,8 +996,8 @@ export class Game {
       n++;
       const camp = l.w === 11 && l.y - this.core.height(l.x, l.z) < 1.5;
       if (!camp && l.w === 11) continue;
-      if (Math.random() < dt * (camp ? 34 : 20)) {
-        this.eng.parts.emit(1, { p: V(l.x, l.y - (camp ? 0.55 : 0.15), l.z), jitter: camp ? 0.30 : 0.07, v: [0, camp ? 1.8 : 1.2, 0], spread: 0.22, size: camp ? 0.42 : 0.23, grow: -0.3, life: 0.55, color: [1.9, 0.78, 0.18], color2: [0.9, 0.12, 0.01], add: 1 });
+      if (Math.random() < dt * (camp ? 28 : 20)) {
+        this.eng.parts.emit(1, { p: V(l.x, l.y - (camp ? 0.55 : 0.15), l.z), jitter: camp ? 0.30 : 0.07, v: [0, camp ? 1.8 : 1.2, 0], spread: 0.22, size: camp ? 0.36 : 0.21, grow: -0.3, life: 0.55, color: [0.74, 0.27, 0.055], color2: [0.42, 0.05, 0.004], add: 1 });
         if (camp && Math.random() < 0.18) this.eng.parts.emit(1, { p: V(l.x, l.y + 0.8, l.z), v: [0.3, 1.7, 0.1], spread: 0.2, size: 0.4, grow: 0.6, life: 2.4, color: [0.22, 0.21, 0.21], shape: 2, alpha: 0.32 });
       }
       if (camp) this.snd.bed('api', d < 16 ? 0.16 * (1 - d / 16) : 0);
