@@ -137,12 +137,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: android/build.gradle
       - uses: actions/download-artifact@v7
         with:
           name: web
           path: web/dist
-      - run: ./gradlew --no-daemon assembleDebug assembleRelease
+      - name: Bangun APK
         working-directory: android
+        # Gudang pustaka kadang sesaat tidak menjawab, jadi dicoba sampai tiga kali.
+        run: |
+          for i in 1 2 3; do ./gradlew --no-daemon assembleDebug assembleRelease && exit 0; sleep 30; done
+          exit 1
       - name: Siapkan emulator
         env:
           CITRA: system-images;android-35;google_apis;x86_64
