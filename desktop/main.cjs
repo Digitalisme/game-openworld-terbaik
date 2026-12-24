@@ -142,8 +142,11 @@ async function uji(win) {
     await new Promise((r) => setTimeout(r, 1300));
     await js('nusa.run(0.034, 0.034, true)');
     await new Promise((r) => setTimeout(r, 400));
-    await fs.writeFile(path.join(UJI, n), (await isi.capturePage()).toPNG());
+    const g = await isi.capturePage();
+    await fs.writeFile(path.join(UJI, `${n}.png`), g.toPNG());
+    await fs.writeFile(path.join(UJI, `${n}-kecil.jpg`), g.resize({ width: 720 }).toJPEG(62));
   };
+  setTimeout(() => selesai({ siap: false, galat: ['uji melewati lima menit', ...galat] }), 300000);
   let siap = false;
   while (!siap && Date.now() - mulai < 240000) {
     await new Promise((r) => setTimeout(r, 500));
@@ -153,7 +156,7 @@ async function uji(win) {
   }
   if (!siap) throw new Error('dunia tidak selesai dimuat dalam 240 detik');
   const detik = (Date.now() - mulai) / 1000;
-  await jepret('1-judul.png');
+  await jepret('1-judul');
   const menu = await js("[...document.querySelectorAll('.judul nav > button')].map((b) => b.textContent)");
   const gpu = await js("(() => { const g = nusa.eng.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); })()");
   // Permainan baru, berjalan sebentar, lalu simpan.
@@ -163,15 +166,17 @@ async function uji(win) {
     await nusa.run(1.2); const a = game.pos.clone(); inp.keys.add('KeyW'); await nusa.run(2); inp.keys.clear(); game.persist(true); await nusa.run(0.034, 0.034, true);
     return { jarak: +a.distanceTo(game.pos).toFixed(1), tersimpan: !!localStorage.getItem('layang-nusa:save'), suara: !!nusa.snd.ctx };
   })()`);
-  await jepret('2-kampung.png');
+  await jepret('2-kampung');
   const foto = await js("nusaKomputer.foto('uji-foto.jpg', new Uint8Array([255, 216, 255, 217]).buffer)");
+  // Animasi layar penuh di macOS memakan waktu, jadi ditunggu sampai benar-benar masuk.
   await js('nusaKomputer.penuh(true)');
-  await new Promise((r) => setTimeout(r, 1500));
+  for (let i = 0; i < 40 && !win.isFullScreen(); i++) await new Promise((r) => setTimeout(r, 250));
   const penuh = win.isFullScreen();
   if (jalan.jarak < 1) galat.push(`tokoh tidak berjalan: ${jalan.jarak} m`);
   if (!jalan.tersimpan) galat.push('simpanan tidak tertulis');
   if (!jalan.suara) galat.push('suara tidak menyala');
   if (!foto) galat.push('foto tidak tersimpan');
+  if (!penuh) galat.push('layar penuh tidak aktif');
   if (!menu.includes('Keluar dari permainan')) galat.push('tombol keluar tidak ada');
   selesai({ siap, detik, sistem: `${process.platform} ${process.arch}`, chrome: process.versions.chrome, electron: process.versions.electron, versi: app.getVersion(), gpu, menu, jalan, foto, penuh, galat });
 }

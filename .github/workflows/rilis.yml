@@ -31,7 +31,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci && npm run build
         working-directory: web
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: web
           path: web/dist
@@ -58,7 +58,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop/package-lock.json
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: web
           path: web/dist
@@ -102,7 +102,10 @@ jobs:
           xvfb-run -a "desktop/hasil/LayangNusa-$v-Linux.AppImage" "--uji=$PWD/uji/appimage"
           sudo apt-get update -qq && sudo apt-get install -y -qq "./desktop/hasil/LayangNusa-$v-Linux.deb" > /dev/null
           xvfb-run -a layang-nusa "--uji=$PWD/uji/deb"
-      - uses: actions/upload-artifact@v5
+      - name: Gambar kecil ke log # SEMENTARA
+        if: always()
+        run: for f in uji/*/*-kecil.jpg; do echo "GAMBAR $f $(base64 < "$f" | tr -d '\r\n')"; done
+      - uses: actions/upload-artifact@v6
         with:
           name: paket-${{ matrix.nama }}
           path: |
@@ -112,7 +115,7 @@ jobs:
             desktop/hasil/LayangNusa-*.deb
           if-no-files-found: error
           retention-days: 3
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: uji-${{ matrix.nama }}
@@ -131,7 +134,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: web
           path: web/dist
@@ -146,22 +149,34 @@ jobs:
           alat="$ANDROID_HOME/cmdline-tools/latest/bin"
           (yes || true) | "$alat/sdkmanager" --install "$CITRA" emulator platform-tools > /dev/null
           echo no | "$alat/avdmanager" create avd -n uji -k "$CITRA" -d pixel_6 > /dev/null
-          nohup "$ANDROID_HOME/emulator/emulator" -avd uji -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -memory 4096 > emulator.log 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd uji -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -camera-front none -memory 3072 > emulator.log 2>&1 &
+          adb="$ANDROID_HOME/platform-tools/adb"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done; input keyevent 82; settings put global window_animation_scale 0; settings put secure immersive_mode_confirmations confirmed'
+          # Berhenti begitu emulatornya mati, jangan menunggu sampai batas waktu.
+          for i in $(seq 1 150); do
+            [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+            kill -0 $! 2> /dev/null || { cat emulator.log; exit 1; }
+            sleep 2
+          done
+          "$adb" shell 'input keyevent 82; settings put global window_animation_scale 0; settings put secure immersive_mode_confirmations confirmed; getprop ro.build.version.release; dumpsys package com.google.android.webview | grep versionName | head -1' || { tail -40 emulator.log; exit 1; }
       - name: Jalankan APK di emulator
         timeout-minutes: 18
         run: node android/uji.mjs uji/android
+      - name: Gambar kecil ke log # SEMENTARA
+        if: always()
+        run: |
+          python3 -m pip install -q --break-system-packages pillow
+          python3 -c "import glob, io, base64; from PIL import Image; [(im := Image.open(f).convert('RGB'), im.thumbnail((720, 720)), b := io.BytesIO(), im.save(b, 'JPEG', quality=62), print('GAMBAR', f, base64.b64encode(b.getvalue()).decode())) for f in sorted(glob.glob('uji/android/*.png'))]"
       - run: |
           v=$(node -p "require('./desktop/package.json').version")
           cp android/build/outputs/apk/release/layang-nusa-release.apk "LayangNusa-$v-Android.apk"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: paket-android
           path: LayangNusa-*.apk
           if-no-files-found: error
           retention-days: 3
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: uji-android
@@ -179,12 +194,12 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           pattern: paket-*
           merge-multiple: true
           path: rilis
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: web
           path: web/dist

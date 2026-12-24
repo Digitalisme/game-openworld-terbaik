@@ -12,6 +12,10 @@ Dunianya disimulasikan dengan **Rust** (WebAssembly), digambar dengan **Three.js
 
 Tekan gambar di atas untuk [video 38 detik dengan musiknya](docs/media/cuplikan.mp4).
 
+## Unduh
+
+Semua paket ada di [halaman rilis](https://github.com/Digitalisme/game-openworld-terbaik/releases/latest): Windows (`.exe`), macOS (`.dmg`), Linux (`.AppImage` dan `.deb`), serta Android (`.apk`). Game-nya sudah lengkap di dalamnya dan berjalan tanpa internet. Cara melewati peringatan saat pertama dibuka ditulis di catatan rilisnya.
+
 ## Mainkan
 
 Butuh Node 22.12 atau lebih baru.
@@ -82,6 +86,7 @@ Memanjat tidak butuh tombol: dorong saja ke arah tebing.
 | `tools/blender` | Skrip `bpy` untuk semua tokoh, hewan, bangunan, dan tumbuhan, termasuk rangka dan animasinya. |
 | `web/src/gfx` | Penggambar Three.js dengan shader sendiri: medan CDLOD, rumput instansi, laut, langit, bayangan bertingkat, dan pascaproses HDR. |
 | `web/src/game`, `web/src/ui` | Kamera, masukan, misi, ujian lentera, HUD, menu, dan peta. |
+| `desktop`, `android` | Pembungkus untuk aplikasi komputer dan Android. |
 
 Keputusan rupa dan alasannya dicatat di [DESIGN.md](DESIGN.md).
 
@@ -92,6 +97,19 @@ Hasil jadinya sudah ada di `web/public`, jadi langkah ini hanya perlu kalau kamu
 ```bash
 tools/build_assets.sh
 ```
+
+### Membangun aplikasinya
+
+```bash
+cd web && npm ci && npm run build      # selalu dulu: isi semua aplikasi berasal dari web/dist
+cd ../desktop && npm ci && npm start   # jalankan versi komputer
+npm run paket                          # buat pemasang untuk sistem yang sedang dipakai
+cd ../android && ./gradlew assembleRelease   # butuh Android SDK
+```
+
+`desktop/` memakai Electron supaya mesin perambannya sama di Windows, macOS, dan Linux. `android/` adalah satu WebView tanpa izin internet yang juga membaca stik. Keduanya berbicara dengan game lewat `web/src/aplikasi.ts`.
+
+Untuk merilis versi baru: ganti `version` di `desktop/package.json`, tulis catatannya di `docs/rilis/<versi>.md`, lalu dorong tag `v<versi>`. GitHub Actions membangun semua paket, menjalankannya di Windows, macOS, Linux, dan emulator Android, dan baru menerbitkan rilisnya kalau semua lulus. APK-nya memakai kunci uji yang ikut di repo; untuk Play Store buat kunci sendiri.
 
 ### Uji
 
