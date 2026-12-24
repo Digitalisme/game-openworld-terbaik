@@ -56,6 +56,7 @@ Memanjat tidak butuh tombol: dorong saja ke arah tebing.
 - Tujuh lentera dengan tujuh ujian berbeda, lalu Buto Kala di tengah gerhana. Urutannya bebas.
 - Lima misi warga, 17 kemah topeng, 48 bulu Garuda, 37 peti, dan enam menara bambu.
 - Siang, malam, hujan, dan badai. Ombak, angin, dan musik gamelan ikut berubah.
+- Langit Kampung Muara makin ramai layangan setiap kali satu lentera menyala.
 - Mode foto yang bisa mengatur waktu dan menyimpan gambar.
 
 | | |
@@ -91,7 +92,7 @@ cd web && npx vite          # biarkan menyala, lalu di terminal lain:
 node tools/test/t_misi.mjs /tmp/uji
 ```
 
-Skrip `tools/test/t_*.mjs` menggerakkan permainan sungguhan lewat Playwright: seluruh cerita dari judul sampai tamat, semua ujian dan misi, stik, layar sentuh, panel, mode luring, dan pencarian celah medan piksel demi piksel.
+Skrip `tools/test/t_*.mjs` menggerakkan permainan sungguhan lewat Playwright: cerita dari judul sampai tamat, semua ujian dan misi, stik, layar sentuh, setiap kontrol di panel, simpanan antar perangkat, mode luring, bot yang menekan tombol acak, dan pencarian celah medan piksel demi piksel.
 
 ## Yang perlu diketahui
 

@@ -527,6 +527,8 @@ export class Trials {
     g.core.x.set_stats(g.save.hpMax, -1, -1, -1, -1, -1);
     g.core.x.refill();
     g.questEvent('shrine', id);
+    // Langit kampung ikut berubah; beri tahu supaya pemain sempat menengok ke sana.
+    g.hud.toast(last ? 'Ratusan layangan naik di atas Kampung Muara' : 'Layangan baru naik di atas Kampung Muara', 'misi');
     g.refreshTouch();
     g.persist();
   }

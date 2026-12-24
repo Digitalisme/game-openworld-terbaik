@@ -45,9 +45,13 @@ export class Panels {
     this.inp.menu = this.stack.length > 0;
     this.inp.clear();
     if (this.stack.length) (s.prev as HTMLElement | null)?.focus?.({ preventScroll: true });
-    else {
-      if (this.relock && this.inp.device === 'kb') this.inp.grab();
-      this.relock = false;
+    else if (this.relock) {
+      // Tunggu sebentar: panel lain (misalnya layar judul) bisa langsung menggantikan yang ini.
+      setTimeout(() => {
+        if (this.stack.length) return;
+        this.relock = false;
+        if (this.inp.device === 'kb') this.inp.grab();
+      }, 0);
     }
   }
   clear(): void {

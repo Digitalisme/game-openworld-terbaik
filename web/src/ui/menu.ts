@@ -23,6 +23,7 @@ export class Menu {
 
   title(): void {
     const g = this.g;
+    g.inp.free();
     g.mode = 'judul';
     g.hud.dim(false);
     g.hud.show(false);
@@ -164,9 +165,9 @@ export class Menu {
     if (fresh) {
       g.hud.banner('Kampung Muara', 'Pagi hari, angin dari selatan', 4200);
       g.save.regions.push('Kampung Muara');
-      if (g.inp.device === 'kb') g.inp.grab();
       setTimeout(() => g.hud.toast('Ikuti penanda layangan merah menuju Kakek Wira', 'misi'), 4600);
     }
+    if (g.inp.device === 'kb') g.inp.grab();
     g.persist();
   }
 
